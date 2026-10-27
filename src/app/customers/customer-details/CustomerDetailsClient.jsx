@@ -1,0 +1,1316 @@
+//src/app/customers/customer-details/customerDetailsClients.jsx
+"use client";
+import Footer from "@/components/Footer";
+import Header from "@/components/Header";
+import Sidebar from "@/components/sidebar";
+import AuditLogs from "@/components/AuditLogs";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+
+// Status utility function
+const getStatusInfo = (status) => {
+  const activeStatuses = [
+    "Yes",
+    "yes",
+    "Active",
+    "active",
+    "true",
+    true,
+    1,
+    "1",
+  ];
+  const isActive = activeStatuses.includes(status);
+
+  return {
+    isActive,
+    displayText: isActive ? "Active" : "Inactive",
+    className: isActive
+      ? "bg-green-100 text-green-800"
+      : "bg-red-100 text-red-800",
+  };
+};
+
+// Eligibility utility function
+const getEligibilityInfo = (eligibility) => {
+  if (!eligibility) return { isEligible: false, reason: "Unknown status" };
+
+  return {
+    isEligible: eligibility.eligible,
+    reason: eligibility.reason || "Eligible",
+    className: eligibility.eligible
+      ? "bg-green-100 text-green-800"
+      : "bg-red-100 text-red-800",
+  };
+};
+
+// Overdue check function
+const checkOverdueAndShowMessage = (customer) => {
+  if (customer.eligibility?.hasOverdue) {
+    const overdueAmount = customer.eligibility.totalOverdue || 0;
+    const message = `OVERDUE ALERT: You have overdue invoices totaling ₹${overdueAmount.toLocaleString(
+      "en-IN"
+    )}. 
+    Your account has been blocked. Please make payment to automatically unblock your account. 
+    After payment, your account will be automatically activated.`;
+
+    // Show alert
+    alert(message);
+
+    return true;
+  }
+  return false;
+};
+
+// Error Boundary Component
+const ErrorBoundary = ({ error, onRetry }) => (
+  <div className="min-h-screen bg-gray-50 flex">
+    <Sidebar />
+    <div className="flex-1 flex flex-col">
+      <Header />
+      <div className="flex-1 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-6">
+          <div className="text-red-600 text-xl mb-4">Error Loading Customer Details</div>
+          <p className="text-gray-600 mb-6">{error}</p>
+          <div className="space-x-4">
+            <button
+              onClick={() => window.history.back()}
+              className="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700 transition-colors flex items-center gap-2"
+            >
+              <span className="text-lg">←</span>
+              <span>Go Back</span>
+            </button>
+            <button
+              onClick={onRetry}
+              className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        </div>
+      </div>
+      <Footer />
+    </div>
+  </div>
+);
+
+export default function CustomerDetailsClient() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const id = searchParams.get("id");
+
+  const [customer, setCustomer] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [activeTab, setActiveTab] = useState("details");
+  const [showAddUserModal, setShowAddUserModal] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    if (id) {
+      fetchCustomerDetails();
+    } else {
+      setError("Customer ID is missing");
+      setLoading(false);
+    }
+  }, [id]);
+
+  const fetchCustomerDetails = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      console.log("Fetching customer details for ID:", id);
+      
+      // Add timeout to prevent infinite loading
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 second timeout
+      
+      const res = await fetch(`/api/customers/customer-details?id=${id}`, {
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      
+      console.log("Response status:", res.status);
+      
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(
+          errorData.error || errorData.details || `HTTP error! status: ${res.status}`
+        );
+      }
+
+      const data = await res.json();
+      console.log("Response data:", data);
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
+
+      if (!data.customer) {
+        throw new Error("Customer data not found in response");
+      }
+
+      setCustomer(data.customer);
+
+      // Check for overdue and show message
+      setTimeout(() => {
+        checkOverdueAndShowMessage(data.customer);
+      }, 1000);
+    } catch (err) {
+      console.error("Error in fetchCustomerDetails:", err);
+      if (err.name === 'AbortError') {
+        setError("Request timeout. Please check your connection and try again.");
+      } else {
+        setError(err.message || "Failed to load customer details");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateProfile = async (formData) => {
+    try {
+      setActionLoading(true);
+      const res = await fetch("/api/customers/customer-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_customer_profile",
+          id,
+          ...formData,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update profile");
+      }
+
+      alert(data.message || "Profile updated successfully");
+      setShowEditModal(false);
+      fetchCustomerDetails();
+    } catch (err) {
+      alert(err.message || "Error updating profile");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleAddUser = async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+
+    try {
+      setActionLoading(true);
+      const res = await fetch("/api/customers/customer-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "add_user",
+          com_id: id,
+          name: formData.get("client_name"),
+          phone: formData.get("phone"),
+          email: formData.get("email"),
+          password: formData.get("password"),
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to add user");
+      }
+
+      alert(data.message || "User added successfully");
+      setShowAddUserModal(false);
+      fetchCustomerDetails();
+    } catch (err) {
+      alert(err.message || "Error adding user");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+
+    try {
+      setActionLoading(true);
+      const res = await fetch("/api/customers/customer-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "update_password",
+          userId: selectedUser.id,
+          newPassword: formData.get("password"),
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to update password");
+      }
+
+      alert(data.message || "Password updated successfully");
+      setShowPasswordModal(false);
+      setSelectedUser(null);
+    } catch (err) {
+      alert(err.message || "Error updating password");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async (userId) => {
+    // ✅ DELETE functionality removed - users cannot be deleted
+    alert('Delete operation is not allowed. Please contact administrator.');
+    return;
+
+    try {
+      const res = await fetch("/api/customers/customer-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_user", userId }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to delete user");
+      }
+
+      // This code will never execute since delete is disabled
+    } catch (err) {
+      alert(err.message || "Error deleting user");
+    }
+  };
+
+  const handleProcessPayment = async (paymentData) => {
+    try {
+      setActionLoading(true);
+      const res = await fetch("/api/customers/customer-details", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "process_payment",
+          id,
+          ...paymentData,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to process payment");
+      }
+
+      if (data.unblocked) {
+        alert(
+          `Payment processed successfully! Your account has been unblocked. New limit: ₹${data.newLimit.toLocaleString(
+            "en-IN"
+          )}`
+        );
+      } else {
+        alert("Payment processed successfully!");
+      }
+
+      setShowPaymentModal(false);
+      fetchCustomerDetails();
+    } catch (err) {
+      alert(err.message || "Error processing payment");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // Show error boundary if there's an error
+  if (error && !loading) {
+    return <ErrorBoundary error={error} onRetry={fetchCustomerDetails} />;
+  }
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading customer details...</p>
+            </div>
+          </div>
+          <Footer />
+        </div>
+      </div>
+    );
+  }
+
+  // No customer found
+  if (!customer) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex">
+        <Sidebar />
+        <div className="flex-1 flex flex-col">
+          <Header />
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-gray-600 text-xl mb-4">
+                Customer not found
+              </div>
+              <button
+                onClick={() => router.back()}
+                className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+              >
+                <span className="text-lg">←</span>
+                <span>Go Back</span>
+              </button>
+            </div>
+          </div>
+          <Footer />
+        </div>
+      </div>
+    );
+  }
+
+  const statusInfo = getStatusInfo(customer.status);
+  const eligibilityInfo = getEligibilityInfo(customer.eligibility);
+  const isOverdue = customer.eligibility?.hasOverdue;
+
+  return (
+    <div className="flex h-screen bg-gray-50">
+      <Sidebar />
+
+      <div className="flex flex-col flex-1 overflow-hidden">
+        <Header />
+
+        {/* Main Content Area */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="min-h-full">
+            {/* Header */}
+            <div className="bg-white shadow-sm border-b">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 space-y-4 sm:space-y-0">
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => router.back()}
+                      className="text-blue-600 hover:text-blue-800 text-xl sm:text-2xl transition-colors"
+                      title="Go Back"
+                    >
+                      ←
+                    </button>
+                    <h1 className="text-2xl font-bold text-gray-900">
+                      Customer Details
+                    </h1>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {isOverdue && (
+                      <button
+                        onClick={() => setShowPaymentModal(true)}
+                        className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors text-sm"
+                      >
+                        Make Payment
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setShowEditModal(true)}
+                      className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors text-sm"
+                    >
+                      Edit Profile
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              {/* Overdue Alert */}
+              {isOverdue && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+                  <div className="flex items-center">
+                    <svg
+                      className="w-5 h-5 text-red-400 mr-2"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
+                      />
+                    </svg>
+                    <h3 className="text-red-800 font-semibold">
+                      Account Blocked Due to Overdue Invoices
+                    </h3>
+                  </div>
+                  <p className="text-red-700 mt-2">
+                    Total Overdue: ₹
+                    {(customer.eligibility.totalOverdue || 0).toLocaleString(
+                      "en-IN"
+                    )}{" "}
+                    | Please make payment to automatically unblock your account.
+                  </p>
+                </div>
+              )}
+
+              {/* Customer Summary Card */}
+              <div className="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex-1">
+                    <h2 className="text-2xl font-bold text-gray-900">
+                      {customer.name}
+                    </h2>
+                    <p className="text-gray-600 mt-1">ID: {customer.id}</p>
+                    <p className="text-gray-600">
+                      Customer Type:{" "}
+                      <span className="font-semibold">
+                        {customer.client_type === "3" 
+                          ? "Day Limit" 
+                          : parseInt(customer.billing_type) === 2
+                          ? "Prepaid"
+                          : parseInt(customer.billing_type) === 1
+                          ? "Postpaid"
+                          : customer.payment_type || "N/A"}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="mt-4 lg:mt-0 flex flex-wrap gap-2">
+                    <span
+                      className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${statusInfo.className}`}
+                    >
+                      Status: {statusInfo.displayText}
+                    </span>
+                    <span
+                      className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${eligibilityInfo.className}`}
+                    >
+                      {eligibilityInfo.reason}
+                    </span>
+                    {isOverdue && (
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">
+                        Overdue: ₹
+                        {(
+                          customer.eligibility.totalOverdue || 0
+                        ).toLocaleString("en-IN")}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Quick Stats - Only Daily Limit */}
+                <div className="grid grid-cols-1 md:grid-cols-1 gap-4 mt-6">
+                  <div className="rounded-lg p-4 bg-orange-50">
+                    <div className="text-sm font-medium text-orange-600">
+                      Daily Limit
+                    </div>
+                    <div className="text-2xl font-bold text-orange-900">
+                      ₹{(customer.day_limit || 0).toLocaleString("en-IN")}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Navigation Tabs */}
+              <div className="bg-white rounded-xl shadow-sm border mb-6">
+                <nav className="flex overflow-x-auto">
+                  {[
+                    "details",
+                    "users",
+                    "outstanding",
+                    "history",
+                    "activity",
+                  ].map((tab) => (
+                    <button
+                      key={tab}
+                      onClick={() => setActiveTab(tab)}
+                      className={`flex-shrink-0 py-4 px-6 border-b-2 font-medium text-sm capitalize transition-colors whitespace-nowrap ${
+                        activeTab === tab
+                          ? "border-blue-500 text-blue-600"
+                          : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                      }`}
+                    >
+                      {tab.replace("-", " ")}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+
+              {/* Tab Content */}
+              <div className="bg-white rounded-xl shadow-sm border">
+                {activeTab === "details" && <DetailsTab customer={customer} />}
+                {activeTab === "users" && (
+                  <UsersTab
+                    customer={customer}
+                    onAddUser={() => setShowAddUserModal(true)}
+                    onEditUser={(user) => {
+                      setSelectedUser(user);
+                      setShowPasswordModal(true);
+                    }}
+                    onDeleteUser={handleDeleteUser}
+                  />
+                )}
+                {activeTab === "outstanding" && (
+                  <OutstandingTab customer={customer} />
+                )}
+                {activeTab === "history" && <HistoryTab customer={customer} />}
+                {activeTab === "activity" && (
+                  <ActivityTab customer={customer} />
+                )}
+              </div>
+            </main>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <Footer />
+      </div>
+
+      {/* Modals */}
+      {showAddUserModal && (
+        <AddUserModal
+          onClose={() => setShowAddUserModal(false)}
+          onSubmit={handleAddUser}
+          loading={actionLoading}
+        />
+      )}
+      {showPasswordModal && selectedUser && (
+        <UpdatePasswordModal
+          user={selectedUser}
+          onClose={() => {
+            setShowPasswordModal(false);
+            setSelectedUser(null);
+          }}
+          onSubmit={handleUpdatePassword}
+          loading={actionLoading}
+        />
+      )}
+      {showEditModal && (
+        <EditProfileModal
+          customer={customer}
+          onClose={() => setShowEditModal(false)}
+          onSubmit={handleUpdateProfile}
+          loading={actionLoading}
+        />
+      )}
+      {showPaymentModal && (
+        <PaymentModal
+          customer={customer}
+          onClose={() => setShowPaymentModal(false)}
+          onSubmit={handleProcessPayment}
+          loading={actionLoading}
+        />
+      )}
+    </div>
+  );
+}
+
+// --- Tab Components ---
+
+function DetailsTab({ customer }) {
+  const details = [
+    { label: "Phone", value: customer.phone },
+    { label: "Email", value: customer.email },
+    { label: "Address", value: customer.address },
+    { label: "City", value: customer.city },
+    { label: "State", value: customer.region },
+    { label: "Country", value: customer.country },
+    { label: "GST Name", value: customer.gst_name },
+    { label: "GST Number", value: customer.gst_number },
+    { label: "Products", value: customer.productNames?.join(", ") || "N/A" },
+    {
+      label: "Block Locations",
+      value: customer.blockLocations?.length > 0 ? customer.blockLocations.join(", ") : "No block locations",
+    },
+    {
+      label: "Daily Limit", 
+      value: customer.day_limit ? `₹${customer.day_limit.toLocaleString("en-IN")}` : "Not set",
+    },
+    // Validity Days removed
+  ];
+
+  return (
+    <div className="p-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {details.map((detail, index) => (
+          <div key={index} className="space-y-1">
+            <label className="text-sm font-medium text-gray-500">
+              {detail.label}
+            </label>
+            <div className="text-gray-900">{detail.value || "N/A"}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function UsersTab({ customer, onAddUser, onEditUser, onDeleteUser }) {
+  return (
+    <div className="p-6">
+      <div className="flex justify-between items-center mb-6">
+        <h3 className="text-lg font-semibold text-gray-900">Users</h3>
+        <button
+          onClick={onAddUser}
+          className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2"
+        >
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 4v16m8-8H4"
+            />
+          </svg>
+          <span>Add User</span>
+        </button>
+      </div>
+
+      {customer.users && customer.users.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  #
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Name
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Email
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Phone
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {customer.users.map((user, index) => (
+                <tr key={user.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {index + 1}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {user.name}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {user.email}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {user.phone}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                    <button
+                      onClick={() => onEditUser(user)}
+                      className="text-blue-600 hover:text-blue-900 transition-colors"
+                    >
+                      Update Password
+                    </button>
+                    {/* ✅ Delete button removed - users cannot be deleted */}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="text-center py-8 text-gray-500">
+          No users found for this customer.
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OutstandingTab({ customer }) {
+  if (parseInt(customer.billing_type) !== 1) {
+    return (
+      <div className="p-6 text-center text-gray-500">
+        This customer is on prepaid billing. No outstanding invoices.
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6">
+      <h3 className="text-lg font-semibold text-gray-900 mb-6">
+        Outstanding Invoices
+      </h3>
+
+      {customer.outstandingInvoices &&
+      customer.outstandingInvoices.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Invoice #
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Total Amount
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Paid Amount
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Due Amount
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Due Date
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {customer.outstandingInvoices.map((invoice) => (
+                <tr key={invoice.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {invoice.invoice_number}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    ₹{invoice.total_amount?.toLocaleString("en-IN")}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    ₹{invoice.paid_amount?.toLocaleString("en-IN")}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-red-600 font-semibold">
+                    ₹{invoice.remaining_amount?.toLocaleString("en-IN")}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {new Date(invoice.due_date).toLocaleDateString("en-IN")}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        invoice.status === "paid"
+                          ? "bg-green-100 text-green-800"
+                          : invoice.status === "partially_paid"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
+                    >
+                      {invoice.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="text-center py-8 text-gray-500">
+          No outstanding invoices found.
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HistoryTab({ customer }) {
+  return (
+    <div className="p-6">
+      <h3 className="text-lg font-semibold text-gray-900 mb-6">
+        Transaction History
+      </h3>
+
+      {customer.transactionHistory && customer.transactionHistory.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Date
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Amount
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Type
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Description
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {customer.transactionHistory.map((transaction) => (
+                <tr key={transaction.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {new Date(transaction.created_date).toLocaleString("en-IN")}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    ₹{transaction.amount?.toLocaleString("en-IN")}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 capitalize">
+                    {transaction.type}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-900">
+                    {transaction.description}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        transaction.status === "completed"
+                          ? "bg-green-100 text-green-800"
+                          : transaction.status === "pending"
+                          ? "bg-yellow-100 text-yellow-800"
+                          : "bg-red-100 text-red-800"
+                      }`}
+                    >
+                      {transaction.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="text-center py-8 text-gray-500">
+          No transaction history found.
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ActivityTab({ customer }) {
+  return (
+    <div className="p-6 space-y-6">
+      {/* Existing Activity Logs */}
+      {customer.logs && Object.keys(customer.logs).length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-6">
+            Activity Logs
+          </h3>
+          <div className="space-y-6">
+            {Object.entries(customer.logs).map(([action, log]) => (
+              <div
+                key={action}
+                className="flex items-start space-x-4 p-4 bg-gray-50 rounded-lg"
+              >
+                <div className="flex-shrink-0 w-3 h-3 bg-blue-500 rounded-full mt-2"></div>
+                <div className="flex-1">
+                  <div className="flex justify-between items-start">
+                    <h4 className="text-sm font-medium text-gray-900 capitalize">
+                      {action}
+                    </h4>
+                    <span className="text-xs text-gray-500">{log.date}</span>
+                  </div>
+                  <p className="text-sm text-gray-600 mt-1">
+                    By: {log.name || "Not available"}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Audit Logs - Like filling requests page */}
+      {customer.audit_logs && customer.audit_logs.length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-6">
+            Audit Logs
+          </h3>
+          <AuditLogs logs={customer.audit_logs} title="Activity Logs" recordType="customer" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- Modal Components ---
+
+function AddUserModal({ onClose, onSubmit, loading }) {
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-lg w-full max-w-md">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold mb-4">Add User</h3>
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div>
+              <input
+                name="client_name"
+                placeholder="Full Name"
+                required
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <input
+                name="email"
+                type="email"
+                placeholder="Email Address"
+                required
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <input
+                name="phone"
+                placeholder="Phone Number"
+                required
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <input
+                name="password"
+                type="password"
+                placeholder="Password"
+                required
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div className="flex justify-end space-x-3 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="px-4 py-2 rounded-lg bg-gray-300 text-gray-700 hover:bg-gray-400 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              >
+                {loading ? "Adding..." : "Add User"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UpdatePasswordModal({ user, onClose, onSubmit, loading }) {
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-lg w-full max-w-md">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold mb-4">
+            Update Password for {user.name}
+          </h3>
+          <form onSubmit={onSubmit} className="space-y-4">
+            <div>
+              <input
+                name="password"
+                type="password"
+                placeholder="New Password"
+                required
+                minLength={6}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+            <div className="flex justify-end space-x-3 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="px-4 py-2 rounded-lg bg-gray-300 text-gray-700 hover:bg-gray-400 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              >
+                {loading ? "Updating..." : "Update Password"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EditProfileModal({ customer, onClose, onSubmit, loading }) {
+  const [formData, setFormData] = useState({
+    name: customer.name || "",
+    phone: customer.phone || "",
+    email: customer.email || "",
+    address: customer.address || "",
+    gst_name: customer.gst_name || "",
+    gst_number: customer.gst_number || "",
+    status: customer.status || 1,
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onSubmit(formData);
+  };
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold mb-4">Edit Customer Profile</h3>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Phone
+                </label>
+                <input
+                  type="text"
+                  name="phone"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Status
+                </label>
+                <select
+                  name="status"
+                  value={formData.status}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                >
+                  <option value={1}>Active</option>
+                  <option value={0}>Inactive</option>
+                </select>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Address
+                </label>
+                <input
+                  type="text"
+                  name="address"
+                  value={formData.address}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  GST Name
+                </label>
+                <input
+                  type="text"
+                  name="gst_name"
+                  value={formData.gst_name}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  GST Number
+                </label>
+                <input
+                  type="text"
+                  name="gst_number"
+                  value={formData.gst_number}
+                  onChange={handleChange}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end space-x-3 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="px-4 py-2 rounded-lg bg-gray-300 text-gray-700 hover:bg-gray-400 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              >
+                {loading ? "Updating..." : "Update Profile"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PaymentModal({ customer, onClose, onSubmit, loading }) {
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const totalOverdue = customer.eligibility?.totalOverdue || 0;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!paymentAmount || parseFloat(paymentAmount) <= 0) {
+      alert("Please enter a valid payment amount");
+      return;
+    }
+
+    onSubmit({
+      paymentAmount: parseFloat(paymentAmount),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-lg w-full max-w-md">
+        <div className="p-6">
+          <h3 className="text-lg font-semibold mb-4">Process Payment</h3>
+
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+            <div className="flex items-center">
+              <svg
+                className="w-5 h-5 text-red-400 mr-2"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
+                />
+              </svg>
+              <h4 className="text-red-800 font-semibold">
+                {customer.credit_days
+                  ? "Credit Days Expired"
+                  : "Account Blocked Due to Overdue"}
+              </h4>
+            </div>
+            <p className="text-red-700 mt-2">
+              Total Overdue Amount: ₹{totalOverdue.toLocaleString("en-IN")}
+            </p>
+            {customer.credit_days && customer.limit_expiry && (
+              <p className="text-red-700 mt-1">
+                Credit Period Expired:{" "}
+                {new Date(customer.limit_expiry).toLocaleDateString("en-IN")}(
+                {Math.floor(
+                  (new Date() - new Date(customer.limit_expiry)) /
+                    (1000 * 60 * 60 * 24)
+                )}{" "}
+                days ago)
+              </p>
+            )}
+            <p className="text-green-600 text-sm mt-2">
+              After payment, your account will be automatically unblocked and
+              {customer.credit_days
+                ? ` credit period will be reset to ${customer.credit_days} days`
+                : " limit restored"}
+              .
+            </p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Payment Amount (₹)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                value={paymentAmount}
+                onChange={(e) => setPaymentAmount(e.target.value)}
+                placeholder="Enter payment amount"
+                required
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Recommended: ₹{totalOverdue.toLocaleString("en-IN")} (total
+                overdue amount)
+              </p>
+            </div>
+
+            <div className="flex justify-end space-x-3 pt-4">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={loading}
+                className="px-4 py-2 rounded-lg bg-gray-300 text-gray-700 hover:bg-gray-400 disabled:opacity-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+              >
+                {loading ? "Processing..." : "Process Payment"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}

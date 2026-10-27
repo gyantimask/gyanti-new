@@ -1,0 +1,86 @@
+{
+  "name": "MPCL Agent Portal",
+  "short_name": "MPCL Agent",
+  "description": "MPCL Agent Management Portal",
+  "start_url": "/agent/dashboard",
+  "scope": "/agent/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#10b981",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/LOGO_NEW.jpg",
+      "sizes": "72x72",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/LOGO_NEW.jpg",
+      "sizes": "96x96",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/LOGO_NEW.jpg",
+      "sizes": "128x128",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/LOGO_NEW.jpg",
+      "sizes": "144x144",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/LOGO_NEW.jpg",
+      "sizes": "152x152",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/LOGO_NEW.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/LOGO_NEW.jpg",
+      "sizes": "384x384",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/LOGO_NEW.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "Go to dashboard",
+      "url": "/agent/dashboard",
+      "icons": [{ "src": "/LOGO_NEW.jpg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Customers",
+      "short_name": "Customers",
+      "description": "View allocated customers",
+      "url": "/agent/allocated-customers",
+      "icons": [{ "src": "/LOGO_NEW.jpg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Commissions",
+      "short_name": "Commissions",
+      "description": "View commissions",
+      "url": "/agent/commissions",
+      "icons": [{ "src": "/LOGO_NEW.jpg", "sizes": "96x96" }]
+    }
+  ]
+}
+

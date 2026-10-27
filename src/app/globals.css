@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+:root {
+  /* Force simple colors for PDF generation compatibility */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+  --color-gray-700: #374151;
+  --color-gray-800: #1f2937;
+  --color-gray-900: #111827;
+}
+
+/* Hide scrollbar but allow scrolling */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;     /* Firefox */
+}
+
+/* PWA Install Banner Animation */
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out;
+}
+
+/* Sidebar Mobile Overlay */
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 35;
+  transition: opacity 0.3s ease-in-out;
+  opacity: 1;
+}
+
+/* Sidebar Mobile Styles */
+@media (max-width: 767px) {
+  .main-sidebar {
+    transition: transform 0.3s ease-in-out;
+    z-index: 40 !important;
+  }
+  
+  .main-sidebar.sidebar-hidden {
+    transform: translateX(-100%) !important;
+  }
+  
+  .main-sidebar.sidebar-visible {
+    transform: translateX(0) !important;
+  }
+  
+  /* Hide sidebar's own toggle button when using Header toggle */
+  .main-sidebar + * button[title*="Expand"],
+  .main-sidebar + * button[title*="Collapse"] {
+    display: none;
+  }
+  
+  /* Close button in sidebar header */
+  .sidebar-close-btn-mobile {
+    display: block;
+  }
+}
+/* Desktop: Always show sidebar */
+@media (min-width: 768px) {
+  .main-sidebar {
+    transform: translateX(0) !important;
+  }
+  
+  .sidebar-overlay {
+    display: none !important;
+  }
+  
+  .sidebar-close-btn-mobile {
+    display: none !important;
+  }
+}
+
+/* ✅ Dashboard Animations - Subtle and effective */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-down {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-delay {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out;
+}
+
+.animate-slide-down {
+  animation: slide-down 0.3s ease-out;
+}
+
+.animate-fade-in-delay {
+  animation: fade-in-delay 0.5s ease-out 0.1s both;
+}
+
