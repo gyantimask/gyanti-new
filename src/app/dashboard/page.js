@@ -55,48 +55,47 @@ const calculatePercentageChange = (current, previous) => {
 // Skeleton Loader Component
 function DashboardSkeleton() {
   return (
-    <div className="flex h-screen bg-gradient-to-br from-blue-900 via-purple-900 to-pink-900">
+    <div className="flex h-screen bg-gray-50">
       {/* Sidebar Skeleton */}
-      <div className="w-64 bg-white/10 backdrop-blur-md shadow-2xl hidden md:block border-r border-white/20">
+      <div className="hidden w-64 border-r border-gray-200 bg-white md:block">
         <div className="p-4">
-          <div className="h-8 bg-white/20 rounded animate-pulse mb-8"></div>
+          <div className="mb-8 h-8 animate-pulse rounded bg-gray-200"></div>
           <div className="space-y-2">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-10 bg-white/20 rounded animate-pulse"></div>
+              <div key={i} className="h-10 animate-pulse rounded bg-gray-100"></div>
             ))}
           </div>
         </div>
       </div>
 
       {/* Main Content Skeleton */}
-      <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-        <div className="flex-shrink-0 p-4 bg-white/10 backdrop-blur-md shadow-sm border-b border-white/20">
-          <div className="h-10 bg-white/20 rounded animate-pulse w-1/4"></div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div className="flex-shrink-0 border-b border-gray-200 bg-white p-4">
+          <div className="h-10 w-1/4 animate-pulse rounded bg-gray-200"></div>
         </div>
-        
-        <main className="flex-1 p-4 lg:p-6 overflow-auto">
+
+        <main className="flex-1 overflow-auto p-4 lg:p-6">
           <div className="mb-6">
-            <div className="h-8 bg-white/20 rounded animate-pulse w-1/3 mb-2"></div>
-            <div className="h-4 bg-white/20 rounded animate-pulse w-1/2"></div>
+            <div className="mb-2 h-8 w-1/3 animate-pulse rounded bg-gray-200"></div>
+            <div className="h-4 w-1/2 animate-pulse rounded bg-gray-100"></div>
           </div>
 
+          {/* Section title */}
+          <div className="mb-3 h-5 w-28 animate-pulse rounded bg-gray-200"></div>
+
           {/* Cards Skeleton */}
-          <div className="mb-6">
-            <div className="h-6 bg-white/20 rounded animate-pulse w-1/4 mb-4"></div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-              <div className="h-32 bg-white/10 backdrop-blur-sm rounded-xl animate-pulse border border-white/20"></div>
-              <div className="h-32 bg-white/10 backdrop-blur-sm rounded-xl animate-pulse border border-white/20"></div>
-            </div>
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-28 animate-pulse rounded-xl border border-gray-200 bg-white"></div>
+            ))}
           </div>
 
           {/* Stats Skeleton */}
-          <div className="mb-6">
-            <div className="h-6 bg-white/20 rounded animate-pulse w-1/4 mb-4"></div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-24 bg-white/10 backdrop-blur-sm rounded-lg animate-pulse border border-white/20"></div>
-              ))}
-            </div>
+          <div className="mb-3 h-5 w-32 animate-pulse rounded bg-gray-200"></div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-28 animate-pulse rounded-xl border border-gray-200 bg-white"></div>
+            ))}
           </div>
         </main>
       </div>
@@ -126,7 +125,7 @@ function DashboardContent() {
   });
   const [refreshing, setRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
-  const [showDetailedView, setShowDetailedView] = useState(false);
+  const [showDetailedView, setShowDetailedView] = useState(true);
   const [error, setError] = useState(null);
   const [balance, setBalance] = useState(0);
 
@@ -722,7 +721,7 @@ function DashboardContent() {
   }
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+    <div className="flex h-screen bg-gray-50">
       <Sidebar activePage={activePage} setActivePage={setActivePage} />
 
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
@@ -772,247 +771,207 @@ function DashboardContent() {
           </button>
         </div>
 
-        <main className="flex-1 p-4 lg:p-6 overflow-auto">
+        <main className="flex-1 overflow-auto p-4 lg:p-6">
           {/* Error Alert (Hidden for Staff/Incharge/Security Guard) */}
           {error && !(sessionUser?.role === 1 || sessionUser?.role === 2 || sessionUser?.role === 8) && (
-            <div className="mb-4 bg-red-900/50 border border-red-500/50 backdrop-blur-sm rounded-lg p-3 flex items-center justify-between">
-              <div className="flex items-center">
-                <BiError className="text-red-400 mr-2" />
-                <span className="text-red-200 text-sm">{error}</span>
+            <div className="mb-5 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3">
+              <div className="flex items-center gap-2 text-sm text-red-700">
+                <BiError className="text-red-500" />
+                <span>{error}</span>
               </div>
-              <button onClick={handleRefresh} className="text-red-300 text-sm hover:text-red-100 transition-colors">
+              <button onClick={handleRefresh} className="text-sm font-medium text-red-600 transition-colors hover:text-red-800">
                 Retry
               </button>
             </div>
           )}
 
           {/* Welcome Section */}
-          <div className="mb-6">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex-1">
-                <h1 className="text-2xl lg:text-3xl font-bold text-white">
-                  Welcome, {sessionUser?.name}!
-                </h1>
-                <p className="text-gray-300 mt-1 text-sm">
-                  {((sessionUser?.role === 1 || sessionUser?.role === 2 || sessionUser?.role === 8))
-                    ? "Chat and Support Dashboard"
-                    : (sessionUser?.role === 6 || (sessionUser?.name && sessionUser.name.toLowerCase().includes('driver')) || (sessionUser?.role && sessionUser.role.toString().toLowerCase().includes('driver')))
-                    ? "Driver Dashboard - Chat Support Available"
-                    : "Real-time outstanding balances overview"}
-                </p>
-                {lastUpdated && (
-                  <p className="text-gray-400 text-xs mt-1">
-                    Updated: {lastUpdated.toLocaleTimeString('en-IN')}
-                    {socketConnected && (
-                      <span className="ml-2 text-green-400">● Live</span>
-                    )}
-                  </p>
-                )}
-              </div>
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h1 className="text-xl font-semibold text-gray-900 sm:text-2xl">
+                Welcome back, {sessionUser?.name}
+              </h1>
+              <p className="mt-1 text-sm text-gray-500">
+                {((sessionUser?.role === 1 || sessionUser?.role === 2 || sessionUser?.role === 8))
+                  ? "Chat and support dashboard"
+                  : (sessionUser?.role === 6 || (sessionUser?.name && sessionUser.name.toLowerCase().includes('driver')) || (sessionUser?.role && sessionUser.role.toString().toLowerCase().includes('driver')))
+                  ? "Driver dashboard with chat support"
+                  : "Real-time overview of outstanding balances and operations"}
+              </p>
+              {lastUpdated && (
+                <div className="mt-2 flex items-center gap-2 text-xs text-gray-400">
+                  <span>Updated {lastUpdated.toLocaleTimeString('en-IN')}</span>
+                  {socketConnected && (
+                    <span className="inline-flex items-center gap-1 font-medium text-emerald-600">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      Live
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
 
-              <div className="flex items-center space-x-2 mt-3 lg:mt-0">
-                <button
-                  onClick={() => speakMessage("नया मैसेज आया है", "hi-IN")}
-                  className="p-2 bg-white/10 backdrop-blur-sm rounded-lg shadow hover:bg-white/20 transition-all border border-white/20"
-                  title="Test Voice"
-                >
-                  🗣️
-                </button>
-                <button
-                  onClick={playBeep}
-                  className="p-2 bg-white/10 backdrop-blur-sm rounded-lg shadow hover:bg-white/20 transition-all border border-white/20"
-                  title="Test Sound"
-                >
-                  🔊
-                </button>
-                
+            {!(sessionUser?.role === 1 || sessionUser?.role === 2 || sessionUser?.role === 8) && (
+              <div className="flex items-center gap-2">
                 <button
                   onClick={handleRefresh}
                   disabled={refreshing}
-                  className="p-2 bg-white/10 backdrop-blur-sm rounded-lg shadow hover:bg-white/20 transition-all border border-white/20"
+                  className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50 disabled:opacity-60"
                   title="Refresh"
                 >
-                  <BiRefresh className={refreshing ? "animate-spin text-white" : "text-white"} />
+                  <BiRefresh className={refreshing ? "animate-spin" : ""} />
+                  <span className="hidden sm:inline">Refresh</span>
                 </button>
 
                 <button
                   onClick={() => setShowDetailedView(!showDetailedView)}
-                  className="p-2 bg-white/10 backdrop-blur-sm rounded-lg shadow hover:bg-white/20 transition-all border border-white/20"
+                  className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-600 shadow-sm transition-colors hover:bg-gray-50"
+                  title={showDetailedView ? "Hide details" : "Show details"}
                 >
-                  {showDetailedView ? <BiHide className="text-white" /> : <BiShow className="text-white" />}
+                  {showDetailedView ? <BiHide /> : <BiShow />}
+                  <span className="hidden sm:inline">{showDetailedView ? "Hide details" : "Show details"}</span>
                 </button>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Dashboard Content - Available for All Employees */}
           {(sessionUser?.role === 1 || sessionUser?.role === 2 || sessionUser?.role === 8) ? (
-            <div className="mb-6">
-              <h2 className="text-xl font-bold text-white mb-4">
+            <div className="rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                <BiMessageRounded className="h-6 w-6" />
+              </div>
+              <h2 className="text-lg font-semibold text-gray-900">
                 {sessionUser?.role === 8 ? "Security Guard Dashboard" : "Staff Dashboard"}
               </h2>
-              <p className="text-gray-300">Access your modules and chat support from here.</p>
+              <p className="mt-1 text-sm text-gray-500">
+                Access your modules from the sidebar and use chat support anytime.
+              </p>
             </div>
           ) : (sessionUser?.role === 6 || (sessionUser?.name && sessionUser.name.toLowerCase().includes('driver')) || (sessionUser?.role && sessionUser.role.toString().toLowerCase().includes('driver'))) ? (
             /* Driver Dashboard Modules */
-            <div className="mb-6">
-              <h2 className="text-xl font-bold text-white mb-4">Driver Modules</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <section>
+              <h2 className="mb-3 text-base font-semibold text-gray-900">Driver modules</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <a href="/driver-dashboard" className="block">
-                  <InfoCard
-                    title="Driver Dashboard"
-                    value="Access"
-                    icon={<BiUser />}
-                    color="blue"
-                  />
+                  <InfoCard title="Driver Dashboard" value="Open" icon={<BiUser />} color="blue" />
                 </a>
                 <a href="/driver-history" className="block">
-                  <InfoCard
-                    title="My History"
-                    value="View"
-                    icon={<BiCalendar />}
-                    color="green"
-                  />
+                  <InfoCard title="My History" value="View" icon={<BiCalendar />} color="green" />
                 </a>
                 {/* Chat Support Module for Drivers */}
                 <a href="/driver-chat" className="block">
-                  <InfoCard
-                    title="Driver Chat"
-                    value="Open"
-                    icon={<BiMessageRounded />}
-                    color="purple"
-                  />
+                  <InfoCard title="Driver Chat" value="Open" icon={<BiMessageRounded />} color="violet" />
                 </a>
               </div>
-            </div>
+            </section>
           ) : (
-            <>
-              {/* Outstanding Group */}
-              <div className="mb-6">
-                <h2 className="text-xl font-bold text-white mb-4">Outstandings</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div className="space-y-6">
+              {/* Primary KPIs */}
+              <section>
+                <h2 className="mb-3 text-base font-semibold text-gray-900">Overview</h2>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <StatCard
-                    title="Til Yesterday Outstanding"
-                    amount={stats.clientYesterdayOutstanding}
+                    title="Total Outstanding"
+                    amount={stats.clientTodayOutstanding + stats.clientYesterdayOutstanding}
                     icon={<BiDollar />}
-                    gradient="from-blue-500 to-blue-600"
-                    showDetails={false}
+                    accent="indigo"
                   />
-
                   <StatCard
-                    title="Today Outstanding"
+                    title="Today's Outstanding"
                     amount={stats.clientTodayOutstanding}
                     icon={<BiChart />}
-                    gradient="from-green-500 to-green-600"
-                    showDetails={false}
+                    accent="blue"
+                  />
+                  <StatCard
+                    title="Till Yesterday"
+                    amount={stats.clientYesterdayOutstanding}
+                    icon={<BiCalendar />}
+                    accent="slate"
+                  />
+                  <InfoCard
+                    title="Collection Efficiency"
+                    value={`${(stats.collectionEfficiency || 0).toFixed(1)}%`}
+                    icon={<BiCheckCircle />}
+                    color="green"
                   />
                 </div>
-              </div>
+              </section>
 
-              {/* Stock Group */}
-              {hasStockView && (
-                <div className="mb-6">
-                  <h2 className="text-xl font-bold text-white mb-4">Stock Management</h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <a href="/stock-history" className="block">
-                      <InfoCard
-                        title="Stock History"
-                        value={stats.totalStockHistory || 0}
-                        icon={<BiCalendar />}
-                        color="orange"
-                      />
-                    </a>
-                    <a href="/all-stock" className="block">
-                      <InfoCard
-                        title="All Stocks"
-                        value={stats.totalStocks || 0}
-                        icon={<BiShoppingBag />}
-                        color="blue"
-                      />
-                    </a>
-                    <a href="/stock-requests" className="block">
-                      <InfoCard
-                        title="Stock Requests"
-                        value={stats.totalStockRequests || 0}
-                        icon={<BiPackage />}
-                        color="yellow"
-                      />
-                    </a>
-                  </div>
-                </div>
-              )}
-
-              {/* Quick Stats */}
-              <div className="mb-6">
-                <h2 className="text-xl font-bold text-white mb-4">Quick Stats</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {/* Clients & operations */}
+              <section>
+                <h2 className="mb-3 text-base font-semibold text-gray-900">Clients &amp; operations</h2>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <a href="/customers" className="block">
-                    <InfoCard
-                      title="Total Clients"
-                      value={stats.totalClients}
-                      icon={<BiGroup />}
-                      color="green"
-                    />
+                    <InfoCard title="Total Clients" value={stats.totalClients} icon={<BiGroup />} color="blue" />
                   </a>
+                  <InfoCard title="Transactions" value={stats.totalTransactions || 0} icon={<BiChart />} color="indigo" />
+                  <InfoCard title="Pending Payments" value={stats.pendingPayments || 0} icon={<BiError />} color="yellow" />
+                  <InfoCard title="Cleared Payments" value={stats.clearedPayments || 0} icon={<BiCheckCircle />} color="green" />
                   {(sessionUser?.role === 5 || sessionUser?.role === 4 || sessionUser?.role === 3 || sessionUser?.role === 7) && (
                     <a href="/old-filling-requests" className="block">
-                      <InfoCard
-                        title="Old Requests"
-                        value={stats.totalOldRequests || 0}
-                        icon={<BiCalendar />}
-                        color="yellow"
-                      />
+                      <InfoCard title="Old Requests" value={stats.totalOldRequests || 0} icon={<BiCalendar />} color="violet" />
                     </a>
                   )}
                   {/* Staff can view their own attendance and leave */}
                   {sessionUser?.role === 1 && (
                     <>
                       <a href="/attendance/monthly-summary" className="block">
-                        <InfoCard
-                          title="My Attendance"
-                          value="View"
-                          icon={<BiCalendar />}
-                          color="blue"
-                        />
+                        <InfoCard title="My Attendance" value="View" icon={<BiCalendar />} color="blue" />
                       </a>
                       <a href="/leave" className="block">
-                        <InfoCard
-                          title="My Leave"
-                          value="Apply"
-                          icon={<BiCalendar />}
-                          color="purple"
-                        />
+                        <InfoCard title="My Leave" value="Apply" icon={<BiCalendar />} color="violet" />
                       </a>
                     </>
                   )}
                 </div>
-              </div>
+              </section>
 
-              {/* Summary Card */}
-              <div className="bg-white/10 backdrop-blur-md rounded-xl shadow-lg p-6 border border-white/20">
-                <h2 className="text-lg font-bold text-white mb-4">Financial Summary</h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="text-center p-4 bg-white/10 backdrop-blur-sm rounded-lg border border-white/20">
-                    <p className="text-sm text-gray-300 mb-1">Total Outstanding</p>
-                    <p className="text-xl font-bold text-white">
-                      {formatIndianRupees(stats.clientTodayOutstanding + stats.clientYesterdayOutstanding)}
-                    </p>
+              {/* Stock */}
+              {hasStockView && (
+                <section>
+                  <h2 className="mb-3 text-base font-semibold text-gray-900">Stock management</h2>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <a href="/stock-history" className="block">
+                      <InfoCard title="Stock History" value={stats.totalStockHistory || 0} icon={<BiCalendar />} color="orange" />
+                    </a>
+                    <a href="/all-stock" className="block">
+                      <InfoCard title="All Stocks" value={stats.totalStocks || 0} icon={<BiShoppingBag />} color="blue" />
+                    </a>
+                    <a href="/stock-requests" className="block">
+                      <InfoCard title="Stock Requests" value={stats.totalStockRequests || 0} icon={<BiPackage />} color="yellow" />
+                    </a>
                   </div>
-                  <div className="text-center p-4 bg-white/10 backdrop-blur-sm rounded-lg border border-white/20">
-                    <p className="text-sm text-gray-300 mb-1">Efficiency</p>
-                    <p className="text-xl font-bold text-blue-400">
-                      {stats.collectionEfficiency?.toFixed(1)}%
-                    </p>
+                </section>
+              )}
+
+              {/* Financial Summary */}
+              {showDetailedView && (
+                <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+                  <h2 className="mb-4 text-base font-semibold text-gray-900">Financial summary</h2>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Total Outstanding</p>
+                      <p className="mt-1 text-xl font-semibold text-gray-900">
+                        {formatIndianRupees(stats.clientTodayOutstanding + stats.clientYesterdayOutstanding)}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Collection Efficiency</p>
+                      <p className="mt-1 text-xl font-semibold text-blue-600">
+                        {(stats.collectionEfficiency || 0).toFixed(1)}%
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-gray-100 bg-gray-50 p-4">
+                      <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Active Clients</p>
+                      <p className="mt-1 text-xl font-semibold text-emerald-600">
+                        {stats.totalClients}
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-center p-4 bg-white/10 backdrop-blur-sm rounded-lg border border-white/20">
-                    <p className="text-sm text-gray-300 mb-1">Active</p>
-                    <p className="text-xl font-bold text-green-400">
-                      {stats.totalClients}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </>
+                </section>
+              )}
+            </div>
           )}
         </main>
 
@@ -1053,46 +1012,51 @@ function DashboardContent() {
   );
 }
 
-// Optimized Stat Card Component
-const StatCard = ({ title, amount, icon, gradient, change, showDetails }) => (
-  <div className={`bg-gradient-to-br ${gradient} text-white p-5 rounded-xl shadow-lg hover:shadow-xl transition-all backdrop-blur-sm border border-white/20`}>
-    <div className="flex items-center justify-between">
-      <div>
-        <p className="text-sm opacity-90 font-medium">{title}</p>
-        <p className="text-2xl font-bold mt-2">{formatIndianRupees(amount)}</p>
+// Shared accent palette for icon chips (muted tints on a white card)
+const CARD_ACCENTS = {
+  indigo: "bg-indigo-50 text-indigo-600",
+  blue: "bg-blue-50 text-blue-600",
+  emerald: "bg-emerald-50 text-emerald-600",
+  green: "bg-emerald-50 text-emerald-600",
+  amber: "bg-amber-50 text-amber-600",
+  yellow: "bg-amber-50 text-amber-600",
+  slate: "bg-slate-100 text-slate-600",
+  violet: "bg-violet-50 text-violet-600",
+  purple: "bg-violet-50 text-violet-600",
+  orange: "bg-orange-50 text-orange-600",
+  rose: "bg-rose-50 text-rose-600",
+};
+
+// Currency KPI tile
+const StatCard = ({ title, amount, icon, accent = "indigo", hint }) => (
+  <div className="h-full rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="truncate text-sm text-gray-500">{title}</p>
+        <p className="mt-2 text-2xl font-semibold tracking-tight text-gray-900">{formatIndianRupees(amount)}</p>
+        {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
       </div>
-      <div className="p-3 bg-white/20 backdrop-blur-sm rounded-lg border border-white/30">
+      <div className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-xl ${CARD_ACCENTS[accent] || CARD_ACCENTS.indigo}`}>
         {icon}
       </div>
     </div>
   </div>
 );
 
-// Optimized Info Card Component
-const InfoCard = ({ title, value, icon, color }) => {
-  const colorClasses = {
-    purple: "bg-purple-500/20 text-purple-200 border-purple-400/30 hover:bg-purple-500/30 backdrop-blur-sm",
-    blue: "bg-blue-500/20 text-blue-200 border-blue-400/30 hover:bg-blue-500/30 backdrop-blur-sm",
-    green: "bg-green-500/20 text-green-200 border-green-400/30 hover:bg-green-500/30 backdrop-blur-sm",
-    yellow: "bg-yellow-500/20 text-yellow-200 border-yellow-400/30 hover:bg-yellow-500/30 backdrop-blur-sm",
-    indigo: "bg-indigo-500/20 text-indigo-200 border-indigo-400/30 hover:bg-indigo-500/30 backdrop-blur-sm",
-    orange: "bg-orange-500/20 text-orange-200 border-orange-400/30 hover:bg-orange-500/30 backdrop-blur-sm",
-  };
-
-  return (
-    <div className={`border rounded-lg p-4 ${colorClasses[color]} shadow-lg backdrop-blur-sm border-white/20 hover:shadow-xl transition-all cursor-pointer`}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium">{title}</p>
-          <p className="text-lg font-bold mt-1">{value}</p>
-        </div>
-        <div className="text-white/80">
-          {icon}
-        </div>
+// Count / action tile
+const InfoCard = ({ title, value, icon, color = "blue" }) => (
+  <div className="h-full rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="truncate text-sm text-gray-500">{title}</p>
+        <p className="mt-2 text-xl font-semibold tracking-tight text-gray-900">{value}</p>
+      </div>
+      <div className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg text-xl ${CARD_ACCENTS[color] || CARD_ACCENTS.blue}`}>
+        {icon}
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 // Chat Widget Component
 const ChatWidget = ({
