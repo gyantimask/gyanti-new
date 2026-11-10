@@ -14,7 +14,8 @@ import {
   BiRupee,
   BiSearch,
   BiShow,
-  BiHistory
+  BiHistory,
+  BiKey
 } from "react-icons/bi";
 import { FaToggleOff, FaToggleOn } from "react-icons/fa";
 
@@ -194,6 +195,64 @@ function CustomersPage() {
   const [switchTarget, setSwitchTarget] = useState('post');
   const [switchValue, setSwitchValue] = useState('');
   const [switchLoading, setSwitchLoading] = useState(false);
+
+  // Change password modal
+  const [pwCustomer, setPwCustomer] = useState(null);
+  const [pwNew, setPwNew] = useState('');
+  const [pwConfirm, setPwConfirm] = useState('');
+  const [pwShow, setPwShow] = useState(false);
+  const [pwLoading, setPwLoading] = useState(false);
+  const [pwError, setPwError] = useState('');
+
+  const openPasswordModal = (customer) => {
+    setPwCustomer(customer);
+    setPwNew('');
+    setPwConfirm('');
+    setPwShow(false);
+    setPwError('');
+  };
+
+  const closePasswordModal = () => {
+    if (pwLoading) return;
+    setPwCustomer(null);
+    setPwNew('');
+    setPwConfirm('');
+    setPwError('');
+  };
+
+  const submitPasswordChange = async (e) => {
+    e?.preventDefault();
+    if (!pwCustomer) return;
+    if (pwNew.length < 6) {
+      setPwError('Password must be at least 6 characters');
+      return;
+    }
+    if (pwNew !== pwConfirm) {
+      setPwError('Passwords do not match');
+      return;
+    }
+    try {
+      setPwLoading(true);
+      setPwError('');
+      const res = await fetch('/api/customers/edit', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: pwCustomer.id, password: pwNew })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(data.message || data.error || 'Failed to change password');
+      }
+      alert(`Password changed for ${pwCustomer.name}`);
+      setPwLoading(false);
+      setPwCustomer(null);
+      setPwNew('');
+      setPwConfirm('');
+    } catch (err) {
+      setPwError(err.message || 'Failed to change password');
+      setPwLoading(false);
+    }
+  };
 
   const openSwitchModal = (customer, target) => {
     setSwitchCustomer(customer);
@@ -911,6 +970,15 @@ function CustomersPage() {
                                               >
                                                 SW
                                               </button>
+                                              {permissions.can_edit && (
+                                                <button
+                                                  onClick={() => openPasswordModal(c)}
+                                                  className="p-2 bg-rose-500 hover:bg-rose-600 text-white rounded text-xs flex items-center justify-center shadow-sm hover:shadow-md transition-all duration-200"
+                                                  title="Change Password"
+                                                >
+                                                  <BiKey className="w-3 h-3" />
+                                                </button>
+                                              )}
                                             </div>
                                           </div>
                                         </div>
@@ -1188,6 +1256,15 @@ function CustomersPage() {
                                       >
                                         <span>Switch</span>
                                       </button>
+                                      {permissions.can_edit && (
+                                        <button
+                                          onClick={() => openPasswordModal(c)}
+                                          className="p-2 bg-rose-500 hover:bg-rose-600 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-1 shadow-sm hover:shadow-md transition-all"
+                                        >
+                                          <BiKey className="w-3 h-3" />
+                                          <span>Password</span>
+                                        </button>
+                                      )}
                                     </div>
                                   </div>
                                 </div>
@@ -1344,6 +1421,82 @@ function CustomersPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {pwCustomer && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <form onSubmit={submitPasswordChange} className="bg-white rounded-xl shadow-lg w-full max-w-md">
+            <div className="p-6">
+              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                <BiKey className="text-rose-500" /> Change Password
+              </h3>
+
+              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-sm text-blue-700">
+                  Customer: <strong>{pwCustomer.name}</strong>
+                </p>
+                {(pwCustomer.email || pwCustomer.phone) && (
+                  <p className="text-sm text-blue-600 mt-1">
+                    {[pwCustomer.email, pwCustomer.phone].filter(Boolean).join(' · ')}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
+                  <input
+                    type={pwShow ? 'text' : 'password'}
+                    value={pwNew}
+                    onChange={(e) => setPwNew(e.target.value)}
+                    autoComplete="new-password"
+                    autoFocus
+                    placeholder="Minimum 6 characters"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
+                  <input
+                    type={pwShow ? 'text' : 'password'}
+                    value={pwConfirm}
+                    onChange={(e) => setPwConfirm(e.target.value)}
+                    autoComplete="new-password"
+                    placeholder="Re-enter new password"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-sm text-gray-600 select-none">
+                  <input type="checkbox" checked={pwShow} onChange={(e) => setPwShow(e.target.checked)} />
+                  Show password
+                </label>
+
+                {pwError && (
+                  <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{pwError}</p>
+                )}
+
+                <div className="flex justify-end space-x-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={closePasswordModal}
+                    disabled={pwLoading}
+                    className="px-4 py-2 rounded-lg bg-gray-300 text-gray-700 hover:bg-gray-400 disabled:opacity-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={pwLoading || !pwNew || !pwConfirm}
+                    className="px-4 py-2 rounded-lg bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50 transition-colors"
+                  >
+                    {pwLoading ? 'Saving...' : 'Change Password'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
         </div>
       )}
 
