@@ -315,7 +315,7 @@ export default function EditFillingRequest() {
                 </div>
                 {['doc1', 'doc2', 'doc3'].map((doc, index) => (
                   <div key={doc}>
-                    <label className="block text-sm font-medium mb-2">Document {index + 1}</label>
+                    <label className="block text-sm font-medium mb-2">{['Meter Reading Photo', 'Vehicle Photo', 'Other Document'][index]}</label>
                     <input 
                       type="file" 
                       accept="image/*" 

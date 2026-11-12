@@ -402,6 +402,43 @@ export async function POST(request) {
       }, { status: 400 });
     }
 
+    // ✅ Meter + vehicle photos are mandatory when a request is being completed
+    if (status === 'Completed') {
+      const prev = await executeQuery('SELECT status FROM filling_requests WHERE id = ?', [id]);
+      const alreadyCompleted = prev.length > 0 && prev[0].status === 'Completed';
+      if (!alreadyCompleted) {
+        const MAX_PHOTO_BYTES = 5 * 1024 * 1000; // same limit as handleFileUpload
+        const required = [
+          { key: 'doc1', label: 'Meter Reading Photo' },
+          { key: 'doc2', label: 'Vehicle Photo' },
+        ];
+        const missing = [];
+        for (const { key, label } of required) {
+          const f = formData.get(key);
+          const isFile = f && typeof f === 'object' && typeof f.size === 'number';
+          if (!isFile || f.size === 0) {
+            missing.push(label);
+          } else if (f.size > MAX_PHOTO_BYTES) {
+            return NextResponse.json({
+              success: false,
+              error: `${label} is too large (max 5 MB). Please capture it again.`
+            }, { status: 400 });
+          } else if (f.type && !f.type.startsWith('image/')) {
+            return NextResponse.json({
+              success: false,
+              error: `${label} must be a photo.`
+            }, { status: 400 });
+          }
+        }
+        if (missing.length > 0) {
+          return NextResponse.json({
+            success: false,
+            error: `Please capture ${missing.join(' and ')} before completing the request.`
+          }, { status: 400 });
+        }
+      }
+    }
+
     // ✅ Check balance for Completed status
     if (status === 'Completed') {
       const balanceCheck = await checkBalanceLimit(cl_id, aqty, price, fs_id, product_id, sub_product_id);

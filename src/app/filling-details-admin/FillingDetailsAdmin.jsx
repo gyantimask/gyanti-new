@@ -7,6 +7,61 @@ import Footer from '../../components/Footer';
 import Header from '../../components/Header';
 import Sidebar from '../../components/sidebar';
 
+// Upload slots. doc1/doc2 are mandatory live camera photos when completing a request.
+const DOC_SLOTS = {
+  doc1: { label: 'Meter Reading Photo', required: true, camera: true },
+  doc2: { label: 'Vehicle Photo', required: true, camera: true },
+  doc3: { label: 'Other Document', required: false, camera: false },
+};
+
+const formatStampTime = (d) =>
+  d.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true,
+  });
+
+// Resize a photo (max 1600px), burn in request no / photo type / time / staff,
+// and return it as a compressed JPEG File (well under the 5 MB server limit).
+async function stampPhoto(file, lines) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Could not read the photo. Please capture it again.'));
+      el.src = url;
+    });
+    const MAX = 1600;
+    const scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale);
+    const h = Math.round(img.naturalHeight * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const fontSize = Math.max(16, Math.round(w / 40));
+    const pad = Math.round(fontSize * 0.6);
+    const lineH = Math.round(fontSize * 1.3);
+    const bandH = pad * 2 + lineH * lines.length;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, h - bandH, w, bandH);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+    ctx.textBaseline = 'top';
+    lines.forEach((t, i) => ctx.fillText(t, pad, h - bandH + pad + i * lineH, w - pad * 2));
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+    if (!blob) throw new Error('Could not process the photo. Please capture it again.');
+    const base = (file.name || 'photo').replace(/\.[^.]+$/, '');
+    return new File([blob], `${base}.jpg`, { type: 'image/jpeg' });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export default function FillingDetailsAdmin() {
   const router = useRouter();
   
@@ -220,10 +275,39 @@ export default function FillingDetailsAdmin() {
     }
   }
 
-  const handleInputChange = (e) => {
+  const [stampingDocs, setStampingDocs] = useState({});
+
+  const handleInputChange = async (e) => {
     const { name, value, files } = e.target;
 
     console.log('🔄 Input changed:', name, value);
+
+    // Meter / vehicle photos: must be an image, then stamp + compress before storing
+    if (files && DOC_SLOTS[name]?.camera) {
+      const picked = files[0];
+      if (!picked) return;
+      if (!picked.type.startsWith('image/')) {
+        alert(`${DOC_SLOTS[name].label} must be a photo.`);
+        e.target.value = '';
+        return;
+      }
+      setStampingDocs(prev => ({ ...prev, [name]: true }));
+      try {
+        const stamped = await stampPhoto(picked, [
+          `${requestData?.rid || ''}  •  ${DOC_SLOTS[name].label}`,
+          `${formatStampTime(new Date())}  •  ${user?.name || ''}`,
+        ]);
+        setFormData(prev => ({ ...prev, [name]: stamped }));
+        const preview = URL.createObjectURL(stamped);
+        setUploadedFiles(prev => ({ ...prev, [name]: preview }));
+      } catch (err) {
+        alert(err.message || 'Could not process the photo. Please capture it again.');
+        e.target.value = '';
+      } finally {
+        setStampingDocs(prev => ({ ...prev, [name]: false }));
+      }
+      return;
+    }
 
     if (files) {
       setFormData(prev => ({
@@ -266,6 +350,22 @@ export default function FillingDetailsAdmin() {
     if (!requestData) {
       alert('No request data available');
       return;
+    }
+
+    if (Object.values(stampingDocs).some(Boolean)) {
+      alert('Please wait, the photo is still being processed.');
+      return;
+    }
+
+    // Meter + vehicle photos are mandatory to complete
+    if (formData.status === 'Completed') {
+      const missing = Object.entries(DOC_SLOTS)
+        .filter(([key, slot]) => slot.required && !formData[key])
+        .map(([, slot]) => slot.label);
+      if (missing.length > 0) {
+        alert(`Please capture ${missing.join(' and ')} before completing the request.`);
+        return;
+      }
     }
 
     // Validate actual quantity
@@ -1203,7 +1303,7 @@ export default function FillingDetailsAdmin() {
                               {[1, 2, 3].map((docNum) => (
                                 <div key={docNum} className="text-center">
                                   <label className="block text-sm font-medium text-gray-700">
-                                    Document {docNum}
+                                    {DOC_SLOTS[`doc${docNum}`].label}
                                   </label>
                                   {requestData[`doc${docNum}`] ? (
                                     (() => {
@@ -1477,14 +1577,20 @@ export default function FillingDetailsAdmin() {
                         <tbody className="divide-y divide-gray-200">
                           <tr className="flex flex-col md:table-row">
                             <td className="px-3 md:px-4 py-3 md:py-4 bg-gray-50 text-xs md:text-sm font-medium text-gray-900 align-top md:w-1/4">
-                              Upload Documents
+                              Photos &amp; Documents
+                              {formData.status === 'Completed' && (
+                                <p className="mt-1 text-xs font-normal text-red-600">Meter and vehicle photos are required to complete.</p>
+                              )}
                             </td>
                             <td className="px-3 md:px-4 py-3 md:py-4 text-sm text-gray-900 md:w-3/4">
                               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
                                 {[1, 2, 3].map((docNum) => (
                                   <div key={docNum} className="space-y-2">
                                     <label className="block text-sm font-medium text-gray-700">
-                                      Document {docNum}
+                                      {DOC_SLOTS[`doc${docNum}`].label}
+                                      {DOC_SLOTS[`doc${docNum}`].required
+                                        ? <span className="text-red-600"> *</span>
+                                        : <span className="text-gray-400 font-normal"> (optional)</span>}
                                     </label>
                                     <div className="relative">
                                       <input
@@ -1492,8 +1598,13 @@ export default function FillingDetailsAdmin() {
                                         name={`doc${docNum}`}
                                         onChange={handleInputChange}
                                         className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition-colors"
-                                        accept="image/*,.pdf,.doc,.docx"
+                                        {...(DOC_SLOTS[`doc${docNum}`].camera
+                                          ? { accept: 'image/*', capture: 'environment' }
+                                          : { accept: 'image/*,.pdf,.doc,.docx' })}
                                       />
+                                      {stampingDocs[`doc${docNum}`] && (
+                                        <p className="text-xs text-blue-600 mt-1">Processing photo...</p>
+                                      )}
                                       {uploadedFiles[`doc${docNum}`] && (
                                         <button
                                           type="button"

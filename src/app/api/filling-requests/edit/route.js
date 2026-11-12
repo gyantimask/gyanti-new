@@ -78,6 +78,15 @@ export async function PUT(request) {
     }
 
     const oldRequest = existingRequest[0];
+
+    // Meter + vehicle photos are mandatory to complete a request
+    if (status === 'Completed' && String(oldRequest.status) !== 'Completed' && (!oldRequest.doc1 || !oldRequest.doc2)) {
+      return NextResponse.json(
+        { error: "Meter Reading Photo and Vehicle Photo are required to complete a request. Complete it from the request details page." },
+        { status: 400 }
+      );
+    }
+
     const oldQty = parseFloat(oldRequest.aqty ?? oldRequest.qty ?? 0) || 0;
     const newQty = aqty !== undefined
       ? parseFloat(aqty) || 0

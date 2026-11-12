@@ -2,7 +2,14 @@ import withPWA from 'next-pwa';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // Your Next.js config options here
+  // Files uploaded after `next start` are not served from public/ until a restart.
+  // afterFiles rewrites only run when no public file matched, so existing files
+  // are still served directly and only new uploads fall through to the API route.
+  async rewrites() {
+    return [
+      { source: '/uploads/:path*', destination: '/api/uploads/:path*' },
+    ];
+  },
 };
 
 // Suppress GenerateSW warnings in development (harmless warning from next-pwa/workbox)
