@@ -98,6 +98,8 @@ export default function FillingDetailsAdmin() {
 
   const [brokenImages, setBrokenImages] = useState({ doc1: false, doc2: false, doc3: false });
   const [showPriceModal, setShowPriceModal] = useState(false);
+  // Must stay above the early returns below (hooks order)
+  const [stampingDocs, setStampingDocs] = useState({});
 
   // Check if user is admin
   const isAdmin = user && ['1', '5'].includes(String(user.role));
@@ -274,8 +276,6 @@ export default function FillingDetailsAdmin() {
       setLoading(false);
     }
   }
-
-  const [stampingDocs, setStampingDocs] = useState({});
 
   const handleInputChange = async (e) => {
     const { name, value, files } = e.target;
