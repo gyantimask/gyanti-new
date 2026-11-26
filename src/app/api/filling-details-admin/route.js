@@ -379,8 +379,14 @@ export async function POST(request) {
     const remarks = formData.get('remarks');
     const area_name = formData.get('area_name');
     const completed_area_name = formData.get('completed_area_name');
-    const completed_lat = formData.get('completed_lat') || null;
-    const completed_lng = formData.get('completed_lng') || null;
+    // FormData turns a JS null into the string "null"; writing that to the DECIMAL
+    // column used to fail AFTER balances were updated, and the retry charged again.
+    const toCoord = (v) => {
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : null;
+    };
+    const completed_lat = toCoord(formData.get('completed_lat'));
+    const completed_lng = toCoord(formData.get('completed_lng'));
 
     console.log('🎯 CRITICAL FIELDS FOR PROCESSING:', {
       id, rid, status, aqty, cl_id, area_name
@@ -436,6 +442,20 @@ export async function POST(request) {
             error: `Please capture ${missing.join(' and ')} before completing the request.`
           }, { status: 400 });
         }
+      }
+    }
+
+    // ✅ Never charge the same request twice (double tap / retry after an error)
+    if (status === 'Completed') {
+      const charged = await executeQuery(
+        `SELECT id FROM filling_history WHERE rid = ? AND trans_type = 'Outward' LIMIT 1`,
+        [rid]
+      );
+      if (charged.length > 0) {
+        return NextResponse.json({
+          success: false,
+          error: 'This request has already been completed and charged. Please refresh the page.'
+        }, { status: 409 });
       }
     }
 
