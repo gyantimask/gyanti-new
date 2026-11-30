@@ -578,7 +578,7 @@ function TransportReceiptContent() {
                 <div className="text-[10px] mb-3 font-semibold">For GYANTI MULTISERVICES PVT. LTD</div>
                 <div className="flex items-center justify-center min-h-[100px]">
                   <img 
-                    src="/mpcl_stamp.jpg" 
+                    src="/lr_stamp_sign.png" 
                     alt="Company Stamp" 
                     className="stamp-image"
                     style={{ height: '80px', width: 'auto', objectFit: 'contain' }}

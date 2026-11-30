@@ -30,7 +30,7 @@ function CreateLRContent() {
   
   const [formData, setFormData] = useState({
     lr_id: '',
-    mobile: '+91 7311112659',
+    mobile: '+91 9999769595',
     email: 'accounts@gyanti.in',
     pan: 'AAGCG6220R',
     gst: '09AAGCG6220R1Z3',
