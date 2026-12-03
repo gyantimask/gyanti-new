@@ -37,6 +37,20 @@ async function generateLRNumber() {
   }
 }
 
+// Normalise any date value (Date, ISO string, YYYY-MM-DD, '') to 'YYYY-MM-DD' or null.
+// Editing an LR used to send '2026-11-29T00:00:00.000Z', which MySQL rejects for a DATE column,
+// and an empty date ('') was rejected too.
+function toSqlDate(v) {
+  if (!v) return null;
+  if (v instanceof Date) {
+    if (isNaN(v)) return null;
+    const p = (n) => String(n).padStart(2, '0');
+    return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())}`;
+  }
+  const m = String(v).match(/^(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : null;
+}
+
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -54,6 +68,8 @@ export async function GET(request) {
       
       if (result.length > 0) {
         lrData = result[0];
+        // <input type="date"> needs YYYY-MM-DD, not a full ISO timestamp
+        lrData.lr_date = toSqlDate(lrData.lr_date) || '';
         newLrId = lrData.lr_id;
       }
     } else {
@@ -84,7 +100,7 @@ export async function POST(request) {
       email,
       pan,
       gst,
-      lr_date,
+      lr_date: rawLrDate,
       consigner,
       address_1,
       consignee,
@@ -104,6 +120,7 @@ export async function POST(request) {
       gp_no,
       remarks
     } = formData;
+    const lr_date = toSqlDate(rawLrDate);
 
     // Get old LR data before update (for edit case)
     let oldLR = null;
