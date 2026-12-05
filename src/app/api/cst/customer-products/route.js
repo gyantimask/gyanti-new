@@ -102,8 +102,21 @@ export async function GET(request) {
     console.log('🔍 Products query:', productsQuery);
     console.log('📊 Query parameters:', allowedProductIds);
     
-    const productsData = await executeQuery(productsQuery, allowedProductIds);
+    let productsData = await executeQuery(productsQuery, allowedProductIds);
     console.log('✅ Filtered products data:', productsData);
+
+    // Many customers still carry old product IDs (e.g. "6,7,13") that no longer exist in
+    // the products table, which left the Create Request dropdown empty. Treat that the
+    // same as "no products assigned" and offer the 4 request products.
+    if (!productsData || productsData.length === 0) {
+      console.log('ℹ️ None of the assigned product IDs exist - falling back to 4 request products');
+      productsData = await executeQuery(`
+        SELECT p.id, p.pname as product_name, p.id as product_id
+        FROM products p
+        WHERE p.id IN (2, 3, 4, 5)
+        ORDER BY p.id
+      `);
+    }
 
     return NextResponse.json({ 
       success: true, 
