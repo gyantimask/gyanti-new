@@ -110,17 +110,13 @@ export async function POST(request) {
 
 export async function GET(request) {
   try {
-    // Fetch employees for dropdown
-    const employeesQuery = "SELECT name, phone FROM employee_profile";
-    const employees = await executeQuery(employeesQuery);
-
-    // Fetch vehicles for dropdown
-    const vehiclesQuery = "SELECT id, licence_plate FROM vehicles";
-    const vehicles = await executeQuery(vehiclesQuery);
-
-    // Fetch shipments for LR dropdown - Updated to fetch more fields for auto-fill
-    const shipmentsQuery = "SELECT id, lr_id, consignee, tanker_no, mobile, from_location, tare_wt, gross_wt, net_wt FROM shipment WHERE lr_id IS NOT NULL ORDER BY id DESC LIMIT 1000";
-    const shipments = await executeQuery(shipmentsQuery).catch(() => []);
+    const [employees, vehicles, shipments] = await Promise.all([
+      executeQuery("SELECT name, phone FROM employee_profile"),
+      executeQuery("SELECT id, licence_plate FROM vehicles"),
+      executeQuery(
+        "SELECT id, lr_id, consignee, tanker_no, mobile, from_location, tare_wt, gross_wt, net_wt FROM shipment WHERE lr_id IS NOT NULL ORDER BY id DESC LIMIT 200"
+      ).catch(() => [])
+    ]);
 
     console.log(`Fetched ${shipments.length} shipments for LR dropdown (detailed)`);
 

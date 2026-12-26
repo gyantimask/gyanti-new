@@ -27,21 +27,17 @@ export async function GET(request) {
 
     const trip = tripResult[0];
 
-    // Get trip expenses
-    const expensesQuery = `
-      SELECT * FROM rental_trip_expenses 
-      WHERE trip_id = ? 
-      ORDER BY created_at DESC
-    `;
-    const expenses = await executeQuery(expensesQuery, [id]);
-
-    // Get trip payments (advances)
-    const advancesQuery = `
-      SELECT * FROM rental_trip_payments 
-      WHERE trip_id = ? 
-      ORDER BY payment_date DESC
-    `;
-    const advances = await executeQuery(advancesQuery, [id]);
+    // Get trip expenses & payments safely in parallel
+    const [expenses, advances] = await Promise.all([
+      executeQuery(
+        `SELECT * FROM rental_trip_expenses WHERE trip_id = ? ORDER BY created_at DESC`,
+        [id]
+      ).catch(() => []),
+      executeQuery(
+        `SELECT * FROM rental_trip_payments WHERE trip_id = ? ORDER BY payment_date DESC`,
+        [id]
+      ).catch(() => [])
+    ]);
 
     return NextResponse.json({
       success: true,

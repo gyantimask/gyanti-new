@@ -1,8 +1,9 @@
 // src/components/sidebar.jsx
 "use client";
 import { useSession } from '@/context/SessionContext';
-import { usePathname, useRouter } from "next/navigation";
-import { memo, startTransition, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaBars,
   FaBox,
@@ -18,8 +19,6 @@ import {
   FaIndustry,
   FaMoneyBill,
   FaPaw,
-  FaPlus,
-  FaFileMedical,
   FaShieldAlt,
   FaSignOutAlt,
   FaStickyNote,
@@ -27,78 +26,138 @@ import {
   FaTruck,
   FaTruckMoving,
   FaUsers,
-  FaUserPlus,
   FaUserTie,
   FaWarehouse,
-  FaUserMd,
-  FaStethoscope
 } from "react-icons/fa";
 
-const Sidebar = memo(function Sidebar({ onClose }) {
-  const { user, logout } = useSession();
+// Static data को component से बाहर रखने पर हर render में दोबारा नहीं बनता
+const MENU_ITEMS = [
+  { name: "Dashboard", icon: FaHome, module: "dashboard", path: "/dashboard" },
+  { name: "Customers", icon: FaUsers, module: "customers", path: "/customers" },
+  { name: "Purchase Request", icon: FaFileInvoice, module: "filling_requests", path: "/filling-requests" },
+  { name: "Stock", icon: FaUsers, module: "stock", path: "/stock" },
+  { name: "Stock History", icon: FaHistory, module: "stock_history", path: "/stock-history" },
+  { name: "Stock Requests", icon: FaClipboard, module: "stock_requests", path: "/stock-requests" },
+  { name: "Stock Transfer", icon: FaExchangeAlt, module: "stock_transfers", path: "/stock-transfers" },
+  { name: "Loading Stations", icon: FaTruck, module: "loading_stations", path: "/loading-stations" },
+  { name: "Schedule Prices", icon: FaMoneyBill, module: "schedule_price", path: "/schedule-price" },
+  { name: "Products", icon: FaBox, module: "products", path: "/products" },
+  { name: "Employees", icon: FaUserTie, module: "employees", path: "/employees" },
+  { name: "Attendance", icon: FaClock, module: "attendance", path: "/attendance" },
+  { name: "HR Dashboard", icon: FaUsers, module: "hr_dashboard", path: "/hr-dashboard" },
+  { name: "Suppliers", icon: FaBuilding, module: "suppliers", path: "/suppliers" },
+  { name: "Parking", icon: FaBuilding, module: "vendors", path: "/packing" },
+  { name: "Transporters", icon: FaTruck, module: "transporters", path: "/transporters" },
+  { name: "NB Accounts", icon: FaClipboard, module: "nb_balance", path: "/nb-balance" },
+  { name: "NB Expenses", icon: FaMoneyBill, module: "nb_expenses", path: "/nb-expenses" },
+  { name: "NB Stock", icon: FaBox, module: "nb_stock", path: "/nb-stock" },
+  { name: "Reports", icon: FaFileAlt, module: "reports", path: "/reports" },
+  { name: "Agent Management", icon: FaUserTie, module: "agent_management", path: "/agent-management" },
+  { name: "Vehicles", icon: FaTruckMoving, module: "vehicles", path: "/vehicles" },
+  { name: "LR Management", icon: FaClipboard, module: "lr_management", path: "/lr-list" },
+  { name: "SHIPMENT", icon: FaHistory, module: "history", path: "/loading-unloading-history" },
+  { name: "Tanker History", icon: FaHistory, module: "tanker_history", path: "/tanker-history" },
+  { name: "Deepo History", icon: FaHistory, module: "deepo_history", path: "/deepo-history" },
+  { name: "Vouchers", icon: FaFileInvoice, module: "vouchers", path: "/voucher-wallet-driver" },
+  { name: "Remarks", icon: FaStickyNote, module: "remarks", path: "/deepo-items" },
+  { name: "Tank Allocation", icon: FaExchangeAlt, module: "tanker_allocation", path: "/manufacturing/tank-allocation" },
+  { name: "Batch Production", icon: FaIndustry, module: "manufacturing_entry", path: "/manufacturing/production" },
+  { name: "Manufacturing Transfer", icon: FaExchangeAlt, module: "manufacturing_transfer", path: "/manufacturing/tank-to-station" },
+  { name: "Tank Master", icon: FaWarehouse, module: "manufacturing", path: "/manufacturing/tanks" },
+  { name: "Security Gate", icon: FaShieldAlt, module: "security_gate", path: "/manufacturing/security-gate" },
+  { name: "Rental Trips", icon: FaTruck, module: "rental_trips", path: "/rental-trips" },
+  { name: "Route History", icon: FaHistory, module: "rental_trips", path: "/rental-route-history" },
+  { name: "Items", icon: FaCog, module: "items", path: "/items" },
+  { name: "Farming CRM", icon: FaPaw, module: "farming", path: "/farming" },
+];
 
-  // SSR के लिए default state
-  const [isCollapsed, setIsCollapsed] = useState(true); // SSR के लिए हमेशा collapsed
+const MODULE_MAPPING = {
+  dashboard: "Dashboard",
+  reports: "Reports",
+  filling_requests: "Filling Requests",
+  customers: "Customers",
+  stock: "Stock",
+  stock_history: "Stock History",
+  stock_requests: "Stock Requests",
+  stock_transfers: "Stock Transfer",
+  stock_transfer_logs: "Transfer Logs",
+  loading_stations: "Loading Station",
+  products: "Products",
+  employees: "Employees",
+  attendance: "Attendance",
+  hr_dashboard: "HR Dashboard",
+  vehicles: "Vehicles",
+  schedule_price: "Schedule Prices",
+  lr_management: "LR Management",
+  history: "Loading History",
+  suppliers: "Suppliers",
+  vendors: "Packing",
+  outstanding_history: "Outstanding History",
+  transporters: "Transporters",
+  nb_balance: "NB Accounts",
+  nb_stock: "NB Stock",
+  nb_expenses: "NB Expenses",
+  vouchers: "Vouchers",
+  remarks: "Remarks",
+  items: "Items",
+  tanker_history: "Tanker History",
+  deepo_history: "Deepo History",
+  agent_management: "Agent Management",
+  manufacturing: "Manufacturing",
+  raw_materials: "Raw Materials",
+  tanker_stock: "Tank",
+  filling_tank_stocks: "Filling Tank Stocks",
+  tank_stock_caret: "Tank Stock Caret",
+  tanker_allocation: "Tanker Allocation",
+  lab_testing: "Lab Testing",
+  manufacturing_process: "Manufacturing Process",
+  security_gate: "Security Gate",
+  manufacturing_entry: "Manufacturing Entry",
+  manufacturing_transfer: "Manufacturing Transfer",
+  rental_customer: "Rental-Customer",
+  rental_trips: "Rental Trips",
+  farming: "Farming",
+};
+
+const MFG_MODULES = [
+  'Manufacturing',
+  'Raw Materials',
+  'Tank',
+  'Tanker Allocation',
+  'Lab Testing',
+  'Manufacturing Process',
+  'Manufacturing Entry',
+];
+
+const Sidebar = memo(function Sidebar() {
+  const { user, logout } = useSession();
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
-  const [isInitialized, setIsInitialized] = useState(false); // Track initialization
-  const router = useRouter();
+  const [isInitialized, setIsInitialized] = useState(false);
   const pathname = usePathname();
   const sidebarRef = useRef(null);
 
-  // ✅ Client-side initialization only
+  // Client-side initialization & resize listener
   useEffect(() => {
-    const initializeSidebar = () => {
+    const syncViewport = () => {
       const mobile = window.innerWidth < 768;
       setIsMobile(mobile);
-
-      if (mobile) {
-        // Mobile पर हमेशा collapsed से start करें
-        setIsCollapsed(true);
-      } else {
-        // Desktop पर हमेशा full expanded रखें
-        setIsCollapsed(false);
-      }
-
+      setIsCollapsed(mobile);
       setIsInitialized(true);
     };
 
-    initializeSidebar();
-
-    const handleResize = () => {
-      const mobile = window.innerWidth < 768;
-      setIsMobile(mobile);
-
-      if (mobile) {
-        // Mobile पर collapsed रखें
-        setIsCollapsed(true);
-      } else {
-        // Desktop पर हमेशा full expanded रखें
-        setIsCollapsed(false);
-      }
-    };
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    return () => window.removeEventListener('resize', syncViewport);
   }, []);
 
-  // ✅ localStorage में collapsed state save करें (client-side only)
+  // Outside click listener (sirf mobile par jab sidebar open ho)
   useEffect(() => {
-    if (isInitialized && typeof window !== 'undefined') {
-      // केवल mobile पर persistence रखें
-      if (isMobile) {
-        localStorage.setItem('sidebar-collapsed', JSON.stringify(isCollapsed));
-      }
-    }
-  }, [isCollapsed, isInitialized, isMobile]);
+    if (!isMobile || isCollapsed) return;
 
-  // ✅ साइडबार के बाहर क्लिक करने पर बंद करें (मोबाइल के लिए)
-  useEffect(() => {
     const handleClickOutside = (event) => {
-      if (isMobile &&
-        sidebarRef.current &&
-        !sidebarRef.current.contains(event.target) &&
-        !isCollapsed) {
+      if (sidebarRef.current && !sidebarRef.current.contains(event.target)) {
         setIsCollapsed(true);
       }
     };
@@ -107,9 +166,8 @@ const Sidebar = memo(function Sidebar({ onClose }) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isCollapsed, isMobile]);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     if (isLoggingOut) return;
-
     try {
       setIsLoggingOut(true);
       await logout();
@@ -118,225 +176,75 @@ const Sidebar = memo(function Sidebar({ onClose }) {
     } finally {
       setIsLoggingOut(false);
     }
-  };
+  }, [isLoggingOut, logout]);
 
-  const handleToggle = () => {
-    setIsCollapsed(!isCollapsed);
-  };
+  const handleToggle = useCallback(() => {
+    setIsCollapsed((prev) => !prev);
+  }, []);
 
-  // Menu items
-  const menuItems = useMemo(() => [
-    { name: "Dashboard", icon: <FaHome />, module: "dashboard", path: "/dashboard" },
-    { name: "Customers", icon: <FaUsers />, module: "customers", path: "/customers" },
-    { name: "Purchase Request", icon: <FaFileInvoice />, module: "filling_requests", path: "/filling-requests" },
-    { name: "Stock", icon: <FaUsers />, module: "stock", path: "/stock" },
-    { name: "Stock History", icon: <FaHistory />, module: "stock_history", path: "/stock-history" },
-    { name: "Stock Requests", icon: <FaClipboard />, module: "stock_requests", path: "/stock-requests" },
-    { name: "Stock Transfer", icon: <FaExchangeAlt />, module: "stock_transfers", path: "/stock-transfers" },
+  const handleLinkClick = useCallback(() => {
+    if (isMobile) setIsCollapsed(true);
+  }, [isMobile]);
 
-    { name: "Loading Stations", icon: <FaTruck />, module: "loading_stations", path: "/loading-stations" },
-    { name: "Schedule Prices", icon: <FaMoneyBill />, module: "schedule_price", path: "/schedule-price" },
-    { name: "Products", icon: <FaBox />, module: "products", path: "/products" },
-    { name: "Employees", icon: <FaUserTie />, module: "employees", path: "/employees" },
-    { name: "Attendance", icon: <FaClock />, module: "attendance", path: "/attendance" },
-    { name: "HR Dashboard", icon: <FaUsers />, module: "hr_dashboard", path: "/hr-dashboard" },
-    { name: "Suppliers", icon: <FaBuilding />, module: "suppliers", path: "/suppliers" },
-    { name: "Parking", icon: <FaBuilding />, module: "vendors", path: "/packing" },
-    { name: "Transporters", icon: <FaTruck />, module: "transporters", path: "/transporters" },
-    { name: "NB Accounts", icon: <FaClipboard />, module: "nb_balance", path: "/nb-balance" },
-    { name: "NB Expenses", icon: <FaMoneyBill />, module: "nb_expenses", path: "/nb-expenses" },
-    { name: "NB Stock", icon: <FaBox />, module: "nb_stock", path: "/nb-stock" },
-    { name: "Reports", icon: <FaFileAlt />, module: "reports", path: "/reports" },
-    { name: "Agent Management", icon: <FaUserTie />, module: "agent_management", path: "/agent-management" },
-
-
-
-    { name: "Vehicles", icon: <FaTruckMoving />, module: "vehicles", path: "/vehicles" },
-    { name: "LR Management", icon: <FaClipboard />, module: "lr_management", path: "/lr-list" },
-    { name: "SHIPMENT", icon: <FaHistory />, module: "history", path: "/loading-unloading-history" },
-    { name: "Tanker History", icon: <FaHistory />, module: "tanker_history", path: "/tanker-history" },
-    { name: "Deepo History", icon: <FaHistory />, module: "deepo_history", path: "/deepo-history" },
-    { name: "Vouchers", icon: <FaFileInvoice />, module: "vouchers", path: "/voucher-wallet-driver" },
-    { name: "Remarks", icon: <FaStickyNote />, module: "remarks", path: "/deepo-items" },
-    { name: "Tank Allocation", icon: <FaExchangeAlt />, module: "tanker_allocation", path: "/manufacturing/tank-allocation" },
-    { name: "Batch Production", icon: <FaIndustry />, module: "manufacturing_entry", path: "/manufacturing/production" },
-    { name: "Manufacturing Transfer", icon: <FaExchangeAlt />, module: "manufacturing_transfer", path: "/manufacturing/tank-to-station" },
-    { name: "Tank Master", icon: <FaWarehouse />, module: "manufacturing", path: "/manufacturing/tanks" },
-    { name: "Security Gate", icon: <FaShieldAlt />, module: "security_gate", path: "/manufacturing/security-gate" },
-    { name: "Rental Trips", icon: <FaTruck />, module: "rental_trips", path: "/rental-trips" },
-    { name: "Route History", icon: <FaHistory />, module: "rental_trips", path: "/rental-route-history" },
-    { name: "Items", icon: <FaCog />, module: "items", path: "/items" },
-    { name: "Farming CRM", icon: <FaPaw />, module: "farming", path: "/farming" },
-
-  ], []);
-
-  const moduleMapping = useMemo(() => ({
-    dashboard: "Dashboard",
-    reports: "Reports",
-    filling_requests: "Filling Requests",
-    customers: "Customers",
-    stock: "Stock",
-    stock_history: "Stock History",
-    stock_requests: "Stock Requests",
-    stock_transfers: "Stock Transfer",
-    stock_transfer_logs: "Transfer Logs",
-    loading_stations: "Loading Station",
-    products: "Products",
-    employees: "Employees",
-    attendance: "Attendance",
-    hr_dashboard: "HR Dashboard",
-    vehicles: "Vehicles",
-    schedule_price: "Schedule Prices",
-    lr_management: "LR Management",
-    history: "Loading History",
-    suppliers: "Suppliers",
-    vendors: "Packing",
-    outstanding_history: "Outstanding History",
-    transporters: "Transporters",
-    nb_balance: "NB Accounts",
-    nb_stock: "NB Stock",
-    nb_expenses: "NB Expenses",
-    vouchers: "Vouchers",
-    remarks: "Remarks",
-    items: "Items",
-    tanker_history: "Tanker History",
-    deepo_history: "Deepo History",
-    agent_management: "Agent Management",
-    manufacturing: "Manufacturing",
-    raw_materials: "Raw Materials",
-    tanker_stock: "Tank",
-    filling_tank_stocks: "Filling Tank Stocks",
-    tank_stock_caret: "Tank Stock Caret",
-    tanker_allocation: "Tanker Allocation",
-    lab_testing: "Lab Testing",
-    manufacturing_process: "Manufacturing Process",
-    security_gate: "Security Gate",
-    manufacturing_entry: "Manufacturing Entry",
-    manufacturing_transfer: "Manufacturing Transfer",
-    rental_customer: "Rental-Customer",
-    rental_trips: "Rental Trips",
-    farming: "Farming"
-  }), []);
-
-  // ✅ Role-based menu filtering
+  // Role-based menu filtering
   const allowedMenu = useMemo(() => {
     if (!user) return [];
-
     const userRole = Number(user.role);
 
-    // ✅ Head Operation (role 5) - All Accountant modules + everything
-    if (userRole === 5) {
-      return menuItems;
+    if (userRole === 5) return MENU_ITEMS;
+
+    if (userRole === 8) {
+      return MENU_ITEMS.filter((item) => item.path.includes('/manufacturing/security-gate'));
     }
 
-    // ✅ Roles 1 (Staff), 2 (Incharge), 3 (Team Leader), 4 (Accountant), 7 (Hard Operation), 8 (Security Guard) - Strictly Follow Permissions
-    if ([1, 2, 3, 4, 7, 8].includes(userRole)) {
-      // Special case: Security Guard (Role 8) - Show ONLY gate items
-      if (userRole === 8) {
-        return menuItems.filter(item => item.path.includes('/manufacturing/security-gate'));
-      }
-
-      return menuItems.filter((item) => {
-        const backendModuleName = moduleMapping[item.module];
-
-        // If we have a mapping and permissions object
-        if (backendModuleName && user.permissions && typeof user.permissions === 'object') {
-          // Special case: Manufacturing sidebar item shows if user has ANY manufacturing sub-module permission
-          if (item.module === 'manufacturing') {
-            const mfgModules = ['Manufacturing', 'Raw Materials', 'Tank', 'Tanker Allocation', 'Lab Testing', 'Manufacturing Process', 'Manufacturing Entry'];
-            return mfgModules.some(mod => user.permissions[mod]?.can_view === true);
-          }
-          // Special case: SHIPMENT / Loading History
-          if (item.module === 'history') {
-            return user.permissions["Loading History"]?.can_view === true ||
-              user.permissions["SHIPMENT"]?.can_view === true ||
-              user.permissions["history"]?.can_view === true;
-          }
-
-          // Check if specific permission module exists
-          const modulePerm = user.permissions[backendModuleName];
-          if (modulePerm) {
-            return !!modulePerm.can_view;
-          }
-        }
-
-        // If no permission entry found (or no permissions object), strictly HIDE
-        return false;
-      });
-    }
-
-    // ✅ Default: Check permissions for other roles
-    if (!user.permissions || typeof user.permissions !== 'object' || Object.keys(user.permissions).length === 0) {
+    const perms = user.permissions;
+    if (!perms || typeof perms !== 'object' || Object.keys(perms).length === 0) {
       return [];
     }
 
-    // ✅ Filter menu items based on can_view permission
-    const filtered = menuItems.filter((item) => {
-      if (item.adminOnly && userRole !== 5) {
-        return false;
+    const isRestrictedRole = [1, 2, 3, 4, 7].includes(userRole);
+
+    return MENU_ITEMS.filter((item) => {
+      if (!isRestrictedRole && item.adminOnly && userRole !== 5) return false;
+
+      const backendModuleName = MODULE_MAPPING[item.module];
+      if (!backendModuleName) return false;
+
+      if (isRestrictedRole && item.module === 'manufacturing') {
+        return MFG_MODULES.some((mod) => perms[mod]?.can_view === true);
       }
 
-      const backendModuleName = moduleMapping[item.module];
-      if (!backendModuleName) {
-        return false;
-      }
-
-      // Special case: SHIPMENT / Loading History
       if (item.module === 'history') {
-        return user.permissions["Loading History"]?.can_view === true ||
-          user.permissions["SHIPMENT"]?.can_view === true ||
-          user.permissions["history"]?.can_view === true;
+        return (
+          perms["Loading History"]?.can_view === true ||
+          perms["SHIPMENT"]?.can_view === true ||
+          perms["history"]?.can_view === true
+        );
       }
 
-      const modulePermission = user.permissions[backendModuleName];
-      if (!modulePermission || typeof modulePermission !== 'object') {
-        return false;
-      }
-
-      return !!modulePermission.can_view;
+      return !!perms[backendModuleName]?.can_view;
     });
+  }, [user]);
 
-    return filtered;
-  }, [user, menuItems, moduleMapping]);
+  const showLabels = isInitialized && !isCollapsed;
 
   return (
     <>
-      {/* Mobile Toggle Button - Fixed position (only render after initialization) */}
+      {/* Mobile Toggle Button */}
       {isInitialized && isMobile && (
         <button
           onClick={handleToggle}
-          style={{
-            position: 'fixed',
-            top: '20px',
-            right: '7.5rem',
-            zIndex: 9999,
-            pointerEvents: 'auto',
-            transform: 'none',
-            transition: 'background-color 0.2s ease',
-          }}
-          className="p-2 bg-blue-600 text-white rounded-lg shadow-lg hover:bg-blue-700 flex items-center justify-center"
+          className="fixed top-5 right-[7.5rem] z-[9999] p-2 bg-blue-600 text-white rounded-lg shadow-lg hover:bg-blue-700 flex items-center justify-center transition-colors duration-200"
           title={isCollapsed ? "Open Sidebar" : "Close Sidebar"}
         >
-          {isCollapsed ? (
-            <FaBars className="w-5 h-5" />
-          ) : (
-            <FaTimes className="w-5 h-5" />
-          )}
+          {isCollapsed ? <FaBars className="w-5 h-5" /> : <FaTimes className="w-5 h-5" />}
         </button>
       )}
 
-      {/* Overlay for mobile when sidebar is open */}
+      {/* Mobile Overlay */}
       {isInitialized && isMobile && !isCollapsed && (
         <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 9998,
-          }}
+          className="fixed inset-0 bg-black/50 z-[9998]"
           onClick={() => setIsCollapsed(true)}
         />
       )}
@@ -344,83 +252,35 @@ const Sidebar = memo(function Sidebar({ onClose }) {
       {/* Sidebar */}
       <aside
         ref={sidebarRef}
-        style={{
-          height: '100vh',
-          backgroundColor: '#dbeafe',
-          color: 'black',
-          display: 'flex',
-          flexDirection: 'column',
-          transition: isInitialized ? 'all 0.3s ease' : 'none',
-          zIndex: 9999,
-          position: isInitialized ? (isMobile ? 'fixed' : 'relative') : 'relative',
-          // Desktop पर हमेशा full width (16rem), mobile पर collapse/expand
-          width: isInitialized
-            ? (isMobile
-              ? (isCollapsed ? '0' : '16rem')
-              : '16rem')
-            : '4rem',
-          overflow: 'hidden',
-          left: 0,
-          top: 0,
-          minWidth: isInitialized && isMobile ? (isCollapsed ? '0' : '16rem') : undefined,
-        }}
+        className={`h-screen bg-[#dbeafe] text-black flex flex-col z-[9999] overflow-hidden left-0 top-0 ${isInitialized ? 'transition-all duration-300' : ''
+          } ${isInitialized && isMobile
+            ? isCollapsed
+              ? 'fixed w-0 min-w-0'
+              : 'fixed w-64 min-w-[16rem]'
+            : isInitialized
+              ? 'relative w-64'
+              : 'relative w-16'
+          }`}
       >
         {/* User Info */}
-        <div style={{
-          padding: isInitialized && !isCollapsed ? '1rem' : '0.5rem',
-          borderBottom: '1px solid #d1d5db',
-          backgroundColor: '#93c5fd',
-          minHeight: '80px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: isInitialized && (!isMobile || !isCollapsed) ? 'flex-start' : 'center',
-        }}>
-          <div style={{
-            width: '40px',
-            height: '40px',
-            backgroundColor: '#2563eb',
-            borderRadius: '50%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'white',
-            fontWeight: 'bold',
-            flexShrink: 0,
-          }}>
+        <div
+          className={`border-b border-gray-300 bg-[#93c5fd] min-h-[80px] flex items-center ${showLabels ? 'p-4 justify-start' : 'p-2 justify-center'
+            }`}
+        >
+          <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold shrink-0">
             {user?.name?.charAt(0).toUpperCase() || 'U'}
           </div>
 
-          {/* User details - desktop पर हमेशा दिखाएं, mobile पर सिर्फ expanded में */}
           {isInitialized && (!isMobile || !isCollapsed) && (
-            <div style={{ marginLeft: '0.75rem', flex: 1, minWidth: 0 }}>
-              <p style={{
-                fontSize: '0.875rem',
-                fontWeight: 500,
-                color: '#111827',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}>
+            <div className="ml-3 flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-900 truncate">
                 {user?.name || 'User'}
               </p>
-              <p style={{
-                fontSize: '0.75rem',
-                color: '#4b5563',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}>
-                {Number(user?.role) === 5
-                  ? 'Admin'
-                  : (user?.role_name || 'Employee')}
+              <p className="text-xs text-gray-600 truncate">
+                {Number(user?.role) === 5 ? 'Admin' : (user?.role_name || 'Employee')}
               </p>
               {Number(user?.role) === 5 && (
-                <p style={{
-                  fontSize: '0.75rem',
-                  color: '#2563eb',
-                  fontWeight: 600,
-                  marginTop: '2px',
-                }}>
+                <p className="text-xs text-blue-600 font-semibold mt-0.5">
                   Administrator
                 </p>
               )}
@@ -429,113 +289,43 @@ const Sidebar = memo(function Sidebar({ onClose }) {
         </div>
 
         {/* Navigation */}
-        <nav style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '0.5rem 0.5rem',
-          msOverflowStyle: 'none',
-          scrollbarWidth: 'none',
-        }}>
+        <nav
+          className="flex-1 overflow-y-auto p-2"
+          style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}
+        >
           {allowedMenu.length > 0 ? (
             allowedMenu.map((item) => {
               const isActive = pathname === item.path;
-              const handleNavClick = (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-
-                if (item.path === pathname) {
-                  return;
-                }
-
-                // Mobile पर navigation के बाद sidebar बंद करें
-                if (isInitialized && isMobile) {
-                  setIsCollapsed(true);
-                }
-
-                startTransition(() => {
-                  try {
-                    router.push(item.path);
-                  } catch (err) {
-                    console.error('Navigation error:', err);
-                    // Fallback to window.location if router fails heavily
-                    window.location.href = item.path;
-                  }
-                });
-              };
+              const Icon = item.icon;
 
               return (
-                <button
+                <Link
                   key={item.name}
-                  type="button"
-                  onClick={handleNavClick}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    width: '100%',
-                    padding: '0.75rem',
-                    marginBottom: '0.5rem',
-                    borderRadius: '0.375rem',
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    // Desktop पर हमेशा left align, mobile पर collapsed होने पर center
-                    justifyContent: isInitialized && isMobile && isCollapsed ? 'center' : 'flex-start',
-                    backgroundColor: isActive ? '#3b82f6' : 'transparent',
-                    color: isActive ? 'white' : 'black',
-                    boxShadow: isActive ? '0 4px 6px -1px rgba(0, 0, 0, 0.1)' : 'none',
-                    transition: 'all 0.2s ease',
-                    border: 'none',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isActive && isInitialized) {
-                      e.currentTarget.style.backgroundColor = '#93c5fd';
-                      e.currentTarget.style.color = '#111827';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isActive && isInitialized) {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.color = 'black';
-                    }
-                  }}
-                  title={isInitialized && isCollapsed ? item.name : ''}
+                  href={item.path}
+                  prefetch={false} // सभी 37 पेजों की एक साथ loading बंद करता है
+                  onClick={handleLinkClick}
+                  title={!showLabels ? item.name : undefined}
+                  className={`flex items-center w-full p-3 mb-2 rounded-md cursor-pointer transition-colors duration-200 ${isInitialized && isMobile && isCollapsed ? 'justify-center' : 'justify-start'
+                    } ${isActive
+                      ? 'bg-blue-500 text-white shadow-md'
+                      : 'bg-transparent text-black hover:bg-[#93c5fd] hover:text-gray-900'
+                    }`}
                 >
-                  <span style={{
-                    fontSize: '1.125rem',
-                    display: 'flex',
-                    flexShrink: 0,
-                  }}>
-                    {item.icon}
+                  <span className="text-lg flex shrink-0">
+                    <Icon />
                   </span>
-
-                  {/* Menu item name - only show when not collapsed AND initialized */}
-                  {isInitialized && !isCollapsed && (
-                    <span style={{
-                      fontSize: '0.875rem',
-                      fontWeight: 500,
-                      marginLeft: '0.75rem',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}>
+                  {showLabels && (
+                    <span className="text-sm font-medium ml-3 truncate">
                       {item.name}
                     </span>
                   )}
-                </button>
+                </Link>
               );
             })
           ) : user ? (
-            <div style={{
-              padding: '0.75rem',
-              textAlign: 'center',
-              color: '#4b5563',
-              fontSize: '0.875rem',
-            }}>
-              <p style={{ fontWeight: 600 }}>No modules available</p>
-              <p style={{
-                fontSize: '0.75rem',
-                color: '#6b7280',
-                marginTop: '0.25rem',
-              }}>
+            <div className="p-3 text-center text-gray-600 text-sm">
+              <p className="font-semibold">No modules available</p>
+              <p className="text-xs text-gray-500 mt-1">
                 Contact admin for permissions
               </p>
             </div>
@@ -543,75 +333,28 @@ const Sidebar = memo(function Sidebar({ onClose }) {
         </nav>
 
         {/* Logout Button */}
-        <div style={{
-          paddingTop: isInitialized && isCollapsed ? '0.5rem' : '0.75rem',
-          paddingLeft: isInitialized && isCollapsed ? '0.5rem' : '0.75rem',
-          paddingRight: isInitialized && isCollapsed ? '0.5rem' : '0.75rem',
-          paddingBottom: '1rem',
-          borderTop: '1px solid #d1d5db',
-          backgroundColor: '#93c5fd',
-          marginBottom: '0.5rem',
-        }}>
+        <div
+          className={`border-t border-gray-300 bg-[#93c5fd] mb-2 pb-4 ${showLabels ? 'pt-3 px-3' : 'pt-2 px-2'
+            }`}
+        >
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: isInitialized && isCollapsed ? 'center' : 'center',
-              width: '100%',
-              padding: '0.75rem',
-              color: 'black',
-              borderRadius: '0.375rem',
-              border: 'none',
-              cursor: isLoggingOut ? 'not-allowed' : 'pointer',
-              backgroundColor: isLoggingOut ? '#9ca3af' : 'transparent',
-              transition: 'all 0.2s ease',
-            }}
-            onMouseEnter={(e) => {
-              if (!isLoggingOut && isInitialized) {
-                e.currentTarget.style.backgroundColor = '#ef4444';
-                e.currentTarget.style.color = 'white';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isLoggingOut && isInitialized) {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = 'black';
-              }
-            }}
-            title={isInitialized && isCollapsed ? 'Logout' : ''}
+            title={!showLabels ? 'Logout' : undefined}
+            className={`flex items-center justify-center w-full p-3 rounded-md transition-colors duration-200 ${isLoggingOut
+              ? 'bg-gray-400 text-black cursor-not-allowed'
+              : 'bg-transparent text-black hover:bg-red-500 hover:text-white cursor-pointer'
+              }`}
           >
             {isLoggingOut ? (
               <>
-                <div style={{
-                  animation: 'spin 1s linear infinite',
-                  borderRadius: '50%',
-                  width: '1rem',
-                  height: '1rem',
-                  border: '2px solid transparent',
-                  borderTopColor: 'white',
-                  borderRightColor: 'white',
-                  flexShrink: 0,
-                }} />
-                {isInitialized && !isCollapsed && (
-                  <span style={{
-                    fontWeight: 500,
-                    marginLeft: '0.75rem'
-                  }}>
-                    Logging out...
-                  </span>
-                )}
+                <div className="animate-spin rounded-full w-4 h-4 border-2 border-transparent border-t-white border-r-white shrink-0" />
+                {showLabels && <span className="font-medium ml-3">Logging out...</span>}
               </>
             ) : (
               <>
-                <FaSignOutAlt style={{
-                  flexShrink: 0,
-                  marginRight: isInitialized && !isCollapsed ? '0.75rem' : 0
-                }} />
-                {isInitialized && !isCollapsed && (
-                  <span style={{ fontWeight: 500 }}>Logout</span>
-                )}
+                <FaSignOutAlt className={`shrink-0 ${showLabels ? 'mr-3' : ''}`} />
+                {showLabels && <span className="font-medium">Logout</span>}
               </>
             )}
           </button>

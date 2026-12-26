@@ -24,6 +24,7 @@ function StockHistoryContent() {
   });
   const [exportLoading, setExportLoading] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, totalItems: 0, itemsPerPage: 25 });
   const [isMobile, setIsMobile] = useState(false);
   const [expandedRows, setExpandedRows] = useState({});
   const isMountedRef = useRef(true);
@@ -61,6 +62,8 @@ function StockHistoryContent() {
       if (filterParams.from_date) params.append('from_date', filterParams.from_date);
       if (filterParams.to_date) params.append('to_date', filterParams.to_date);
       if (filterParams.fs_id) params.append('fs_id', filterParams.fs_id);
+      params.append('page', String(filterParams.page || 1));
+      params.append('limit', '25');
 
       const url = `/api/stock-history?${params}`;
       console.log('🔍 Fetching stock history from:', url);
@@ -104,6 +107,9 @@ function StockHistoryContent() {
       }
 
       if (result.success) {
+        if (result.data?.pagination) {
+          setPagination(result.data.pagination);
+        }
         setData(result.data || {
           filling_stations: {},
           products: [],
@@ -920,6 +926,54 @@ function StockHistoryContent() {
                             ))}
                           </tbody>
                         </table>
+                      </div>
+                    )}
+                    {pagination.totalPages > 1 && (
+                      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-gray-200 bg-gray-50">
+                        <div className="text-xs sm:text-sm text-gray-600">
+                          Page <span className="font-semibold">{pagination.currentPage}</span> of{' '}
+                          <span className="font-semibold">{pagination.totalPages}</span> ({pagination.totalItems} records)
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            onClick={() => fetchStockHistory({ ...filters, page: Math.max(1, pagination.currentPage - 1) })}
+                            disabled={pagination.currentPage <= 1 || loading}
+                            className="px-3 py-1.5 text-xs sm:text-sm font-medium bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+                          >
+                            Previous
+                          </button>
+                          {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+                            const pageNum =
+                              pagination.totalPages <= 5
+                                ? i + 1
+                                : pagination.currentPage <= 3
+                                ? i + 1
+                                : pagination.currentPage >= pagination.totalPages - 2
+                                ? pagination.totalPages - 4 + i
+                                : pagination.currentPage - 2 + i;
+                            return (
+                              <button
+                                key={pageNum}
+                                onClick={() => fetchStockHistory({ ...filters, page: pageNum })}
+                                disabled={loading}
+                                className={`px-3 py-1.5 text-xs sm:text-sm font-medium border rounded-lg transition-colors ${
+                                  pagination.currentPage === pageNum
+                                    ? 'bg-blue-600 text-white border-blue-600'
+                                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
+                                }`}
+                              >
+                                {pageNum}
+                              </button>
+                            );
+                          })}
+                          <button
+                            onClick={() => fetchStockHistory({ ...filters, page: Math.min(pagination.totalPages, pagination.currentPage + 1) })}
+                            disabled={pagination.currentPage >= pagination.totalPages || loading}
+                            className="px-3 py-1.5 text-xs sm:text-sm font-medium bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+                          >
+                            Next
+                          </button>
+                        </div>
                       </div>
                     )}
                   </>

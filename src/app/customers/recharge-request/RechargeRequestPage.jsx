@@ -692,15 +692,13 @@ export default function RechargeRequestPage() {
           </div>
 
           {/* FIXED BUTTON */}
-          <div className="fixed bottom-6 right-6 z-50">
+          <div className="fixed bottom-16 right-6 z-50">
             <button
               onClick={() => setShowModal(true)}
               disabled={loading}
               className="inline-flex items-center px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-semibold text-base rounded-full shadow-lg transition-all duration-300 transform hover:scale-105 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-              </svg>
+              <span className="mr-2 text-lg font-bold leading-none">₹</span>
               {isDayLimitCustomer ? "Make Payment" : (isPrepaid ? "Recharge Wallet" : (isPostpaid ? "Recharge & Pay Invoices" : "Recharge"))}
             </button>
           </div>
@@ -1001,7 +999,7 @@ export default function RechargeRequestPage() {
               {formData.payment_type === '1' && (
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Parking <span className="text-red-500">*</span>
+                    Parking (Optional)
                   </label>
                   <select
                     name="vendor_id"
@@ -1009,7 +1007,6 @@ export default function RechargeRequestPage() {
                     onChange={handleInputChange}
                     className="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     disabled={loading}
-                    required
                   >
                     <option value="">Select Parking...</option>
                     {vendors.map(vendor => (

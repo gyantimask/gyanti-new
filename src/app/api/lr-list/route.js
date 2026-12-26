@@ -134,7 +134,17 @@ export async function GET(request) {
       }, { status: 403 });
     }
 
-    // Fetch shipments data with all fields needed by client export (Creator/Editor names from Audit Logs)
+    // Parse pagination params
+    const { searchParams } = new URL(request.url);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10));
+    const offset = (page - 1) * limit;
+
+    const countResult = await executeQuery(`SELECT COUNT(*) AS total FROM shipment`);
+    const total = Number(countResult[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    // Fetch only the current page of shipments first (fast)
     const shipmentQuery = `
       SELECT 
         s.id,
@@ -161,15 +171,48 @@ export async function GET(request) {
         s.email,
         s.pan,
         s.gst,
-        s.remarks,
-        (SELECT user_name FROM audit_log WHERE record_type = 'lr' AND record_id = s.id AND action = 'add' ORDER BY id LIMIT 1) as created_by_name,
-        (SELECT created_at FROM audit_log WHERE record_type = 'lr' AND record_id = s.id AND action = 'add' ORDER BY id LIMIT 1) as created_at,
-        (SELECT user_name FROM audit_log WHERE record_type = 'lr' AND record_id = s.id AND action = 'edit' ORDER BY id DESC LIMIT 1) as updated_by_name,
-        (SELECT created_at FROM audit_log WHERE record_type = 'lr' AND record_id = s.id AND action = 'edit' ORDER BY id DESC LIMIT 1) as updated_at
+        s.remarks
       FROM shipment s
       ORDER BY s.id DESC
+      LIMIT ${limit} OFFSET ${offset}
     `;
     const shipments = await executeQuery(shipmentQuery);
+
+    // Fetch audit_log only for the fetched shipment IDs
+    if (shipments && shipments.length > 0) {
+      const ids = shipments.map((s) => Number(s.id)).filter(Boolean);
+      if (ids.length > 0) {
+        const placeholders = ids.map(() => '?').join(',');
+        const auditRows = await executeQuery(
+          `SELECT record_id, action, user_name, created_at
+           FROM audit_log
+           WHERE record_type = 'lr'
+             AND action IN ('add', 'edit')
+             AND record_id IN (${placeholders})
+           ORDER BY id ASC`,
+          ids
+        );
+
+        const addMap = new Map();
+        const editMap = new Map();
+        for (const row of auditRows) {
+          if (row.action === 'add' && !addMap.has(row.record_id)) {
+            addMap.set(row.record_id, row);
+          } else if (row.action === 'edit') {
+            editMap.set(row.record_id, row);
+          }
+        }
+
+        for (const s of shipments) {
+          const addLog = addMap.get(s.id);
+          const editLog = editMap.get(s.id);
+          s.created_by_name = addLog?.user_name || null;
+          s.created_at = addLog?.created_at || null;
+          s.updated_by_name = editLog?.user_name || null;
+          s.updated_at = editLog?.created_at || null;
+        }
+      }
+    }
 
     // ✅ Ensure permissions are returned as numbers (0 or 1) for consistency
     const formattedPermissions = {
@@ -181,7 +224,16 @@ export async function GET(request) {
     return NextResponse.json({
       success: true,
       shipments: shipments || [],
-      permissions: formattedPermissions
+      permissions: formattedPermissions,
+      pagination: {
+        currentPage: page,
+        totalPages,
+        totalItems: total,
+        itemsPerPage: limit,
+        page,
+        limit,
+        total
+      }
     });
 
   } catch (error) {

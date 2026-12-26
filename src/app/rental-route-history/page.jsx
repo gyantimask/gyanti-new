@@ -2,14 +2,25 @@
 
 import Header from "components/Header";
 import Sidebar from "components/sidebar";
-import { useEffect, useState } from "react";
-import { FaArrowLeft, FaHistory, FaMapMarkerAlt, FaRoute, FaTruck } from "react-icons/fa";
+import { useEffect, useMemo, useState } from "react";
+import {
+  FaArrowLeft,
+  FaCheckCircle,
+  FaDownload,
+  FaExclamationTriangle,
+  FaHistory,
+  FaRoute,
+  FaSearch,
+  FaSyncAlt,
+  FaTruck,
+} from "react-icons/fa";
 import { useRouter } from "next/navigation";
 
 export default function RentalRouteHistory() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pagination, setPagination] = useState({ total: 0, pages: 0, currentPage: 1 });
+  const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
 
   useEffect(() => {
@@ -22,8 +33,8 @@ export default function RentalRouteHistory() {
       const res = await fetch(`/api/rental/trips/all-route-history?page=${page}&limit=20`);
       const result = await res.json();
       if (result.success) {
-        setHistory(result.data);
-        setPagination(result.pagination);
+        setHistory(result.data || []);
+        setPagination(result.pagination || { total: 0, pages: 0, currentPage: 1 });
       }
     } catch (error) {
       console.error("Error fetching history:", error);
@@ -32,124 +43,294 @@ export default function RentalRouteHistory() {
     }
   };
 
+  const filteredHistory = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return history;
+    return history.filter((item) => {
+      const vehicle = (item.vehicle_no || "").toLowerCase();
+      const trip = `trp-${item.trip_id || ""}`.toLowerCase();
+      const customer = (item.customer_name || "").toLowerCase();
+      const oldDest = (item.old_destination || "").toLowerCase();
+      const newDest = (item.new_destination || "").toLowerCase();
+      const remarks = (item.remarks || "").toLowerCase();
+      return (
+        vehicle.includes(q) ||
+        trip.includes(q) ||
+        customer.includes(q) ||
+        oldDest.includes(q) ||
+        newDest.includes(q) ||
+        remarks.includes(q)
+      );
+    });
+  }, [history, searchQuery]);
+
+  const handleExportCSV = () => {
+    if (!filteredHistory.length) return;
+    const headers = ["Vehicle No", "Trip ID", "Customer", "Original Route", "Diverted To", "Remarks", "Date & Time"];
+    const rows = filteredHistory.map((item) => [
+      item.vehicle_no || "",
+      `TRP-${item.trip_id || ""}`,
+      item.customer_name || "",
+      item.old_destination || "",
+      item.new_destination || "",
+      (item.remarks || "").replace(/"/g, '""'),
+      item.created_at ? new Date(item.created_at).toLocaleString() : "",
+    ]);
+    const csv = [headers, ...rows].map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "route-diversion-history.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return "—";
+    try {
+      return new Date(dateStr).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-slate-50 overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header />
-        <main className="flex-1 overflow-y-auto p-4 lg:p-8">
-          <div className="max-w-5xl mx-auto">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6 pb-20">
+          <div className="max-w-7xl mx-auto space-y-5">
             {/* Page Header */}
-            <div className="flex items-center justify-between mb-8">
-              <div className="flex items-center gap-4">
-                <button 
-                  onClick={() => router.back()} 
-                  className="p-2 bg-white rounded-xl shadow-sm border border-gray-100 text-gray-400 hover:text-blue-600 transition-all"
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => router.back()}
+                  className="p-2.5 bg-white rounded-xl shadow-sm border border-slate-200 text-slate-500 hover:text-blue-600 transition-all"
+                  title="Go Back"
                 >
                   <FaArrowLeft />
                 </button>
                 <div>
-                  <h1 className="text-2xl font-black text-gray-900 tracking-tight flex items-center gap-2">
+                  <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
                     <FaRoute className="text-blue-600" /> Route Diversion History
                   </h1>
-                  <p className="text-gray-500 text-sm font-medium">Tracking all vehicle route changes across rental trips.</p>
+                  <p className="text-slate-500 text-sm font-medium">
+                    Tracking all vehicle route changes across rental trips.
+                  </p>
                 </div>
               </div>
-              <div className="bg-blue-50 px-4 py-2 rounded-xl border border-blue-100">
-                <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">Total Diversions: {pagination.total}</span>
+
+              <div className="flex items-center gap-2.5">
+                <div className="bg-blue-50 px-4 py-2 rounded-xl border border-blue-200">
+                  <span className="text-xs font-bold text-blue-700 uppercase tracking-wider">
+                    Total Diversions: {pagination.total}
+                  </span>
+                </div>
+                <button
+                  onClick={handleExportCSV}
+                  disabled={filteredHistory.length === 0}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 shadow-sm transition-all"
+                >
+                  <FaDownload className="text-slate-500" /> Export History
+                </button>
               </div>
             </div>
 
-            {loading ? (
-              <div className="flex flex-col items-center justify-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm">
-                <div className="w-12 h-12 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-                <p className="text-gray-500 font-bold">Fetching history logs...</p>
-              </div>
-            ) : history.length === 0 ? (
-              <div className="text-center py-20 bg-white rounded-3xl border border-gray-100 shadow-sm">
-                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-300">
-                  <FaHistory size={32} />
+            {/* Summary KPI Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                  <FaRoute size={18} />
                 </div>
-                <h3 className="text-lg font-bold text-gray-900">No History Found</h3>
-                <p className="text-gray-500">No route diversions have been recorded yet.</p>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Total Diversions</p>
+                  <p className="text-xl font-black text-slate-900">{pagination.total}</p>
+                  <p className="text-[11px] text-slate-400">All-time route changes</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                  <FaExclamationTriangle size={18} />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Active Diversions</p>
+                  <p className="text-xl font-black text-slate-900">{filteredHistory.length}</p>
+                  <p className="text-[11px] text-slate-400">Currently tracking</p>
+                </div>
+              </div>
+
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <FaCheckCircle size={18} />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">Resolved / Approved</p>
+                  <p className="text-xl font-black text-slate-900">0</p>
+                  <p className="text-[11px] text-slate-400">No pending issues</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Search & Refresh Bar */}
+            <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center gap-3">
+              <div className="relative flex-1 w-full">
+                <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search by Vehicle No., Trip ID, Customer, Route..."
+                  className="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <button
+                onClick={() => fetchHistory(pagination.currentPage || 1)}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all w-full sm:w-auto justify-center"
+              >
+                <FaSyncAlt className={loading ? "animate-spin" : ""} /> Refresh
+              </button>
+            </div>
+
+            {/* Content */}
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-20 bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-3"></div>
+                <p className="text-slate-500 font-semibold text-sm">Fetching history logs...</p>
+              </div>
+            ) : filteredHistory.length === 0 ? (
+              <div className="text-center py-20 bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <div className="w-14 h-14 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-300">
+                  <FaHistory size={28} />
+                </div>
+                <h3 className="text-base font-bold text-slate-900">No History Found</h3>
+                <p className="text-slate-500 text-sm">No route diversions have been recorded yet.</p>
               </div>
             ) : (
-              <div className="space-y-6">
-                {history.map((item) => (
-                  <div key={item.id} className="group relative bg-white p-6 rounded-3xl shadow-sm border border-gray-100 hover:border-blue-200 transition-all hover:shadow-xl hover:shadow-blue-500/5">
-                    <div className="flex flex-col md:flex-row md:items-center gap-6">
-                      {/* Trip Info Sidebar */}
-                      <div className="md:w-48 shrink-0 border-b md:border-b-0 md:border-r border-gray-100 pb-4 md:pb-0 md:pr-6">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
-                            <FaTruck size={14} />
+              <>
+                {/* Diversion Cards */}
+                <div className="space-y-4">
+                  {filteredHistory.map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-blue-300 transition-all overflow-hidden"
+                    >
+                      {/* Card Top Bar */}
+                      <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60">
+                        <div className="flex flex-wrap items-center gap-4">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+                              <FaTruck size={14} />
+                            </div>
+                            <span className="text-sm font-black text-slate-900">{item.vehicle_no}</span>
                           </div>
-                          <span className="text-sm font-black text-gray-900">{item.vehicle_no}</span>
+                          <div className="text-xs">
+                            <span className="text-slate-400 font-semibold uppercase mr-1.5">Trip ID</span>
+                            <span className="font-bold text-blue-600">TRP-{item.trip_id}</span>
+                          </div>
+                          <div className="text-xs">
+                            <span className="text-slate-400 font-semibold uppercase mr-1.5">Customer</span>
+                            <span className="font-bold text-slate-700">{item.customer_name || "—"}</span>
+                          </div>
                         </div>
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Trip ID</div>
-                        <div className="text-sm font-bold text-blue-600 mb-2">TRP-{item.trip_id}</div>
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Customer</div>
-                        <div className="text-xs font-bold text-gray-700 truncate">{item.customer_name}</div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
+                            <FaRoute size={10} /> Route Diverted
+                          </span>
+                          <span className="text-xs text-slate-500 font-medium">{formatDate(item.created_at)}</span>
+                        </div>
                       </div>
 
-                      {/* Route Timeline */}
-                      <div className="flex-1">
-                        <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8">
-                          <div className="flex-1 w-full sm:w-auto">
-                            <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Diversion Details</div>
-                            <div className="flex items-center gap-3">
-                              <div className="flex flex-col items-end">
-                                <span className="text-sm font-bold text-gray-500 line-through">{item.old_destination}</span>
-                              </div>
-                              <div className="flex-1 h-px bg-gradient-to-r from-gray-200 via-blue-400 to-gray-200 relative">
-                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-2">
-                                  <FaRoute className="text-blue-500" size={12} />
-                                </div>
-                              </div>
-                              <div className="flex flex-col">
-                                <span className="text-lg font-black text-blue-700">{item.new_destination}</span>
+                      {/* Card Body */}
+                      <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                        {/* Route Timeline */}
+                        <div className="lg:col-span-7">
+                          <div className="flex items-center gap-4">
+                            <div className="min-w-[110px]">
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Original Route</p>
+                              <p className="text-sm font-bold text-slate-500 line-through">{item.old_destination || "—"}</p>
+                            </div>
+
+                            <div className="flex-1 flex flex-col items-center">
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 mb-1.5">
+                                Diverted
+                              </span>
+                              <div className="w-full h-0.5 bg-gradient-to-r from-slate-300 via-amber-400 to-blue-500 relative">
+                                <div className="w-2.5 h-2.5 rounded-full bg-amber-500 border-2 border-white shadow absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
                               </div>
                             </div>
-                          </div>
-                          
-                          <div className="w-full sm:w-48 p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                            <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Remarks</div>
-                            <p className="text-xs text-gray-600 font-medium italic">"{item.remarks}"</p>
+
+                            <div className="min-w-[110px] text-right">
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Diverted To</p>
+                              <p className="text-sm font-black text-blue-700">{item.new_destination || "—"}</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      {/* Timestamp */}
-                      <div className="md:w-32 shrink-0 text-right">
-                        <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Modified On</div>
-                        <div className="text-sm font-black text-gray-900">{new Date(item.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</div>
-                        <div className="text-[10px] text-gray-500 font-bold uppercase">{new Date(item.created_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>
+                        {/* Diversion Details */}
+                        <div className="lg:col-span-5 bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                            Diversion Reason & Remarks
+                          </p>
+                          <p className="text-xs text-slate-700 font-medium">
+                            {item.remarks ? `"${item.remarks}"` : "No remarks provided."}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
 
-            {/* Pagination */}
-            {pagination.pages > 1 && (
-              <div className="flex justify-center items-center gap-4 mt-10">
-                <button 
-                  disabled={pagination.currentPage === 1}
-                  onClick={() => fetchHistory(pagination.currentPage - 1)}
-                  className="px-6 py-3 bg-white rounded-2xl shadow-sm border border-gray-100 font-bold text-sm text-gray-600 disabled:opacity-50 hover:bg-gray-50 transition-all"
-                >
-                  Previous
-                </button>
-                <span className="text-sm font-black text-gray-900">Page {pagination.currentPage} of {pagination.pages}</span>
-                <button 
-                  disabled={pagination.currentPage === pagination.pages}
-                  onClick={() => fetchHistory(pagination.currentPage + 1)}
-                  className="px-6 py-3 bg-white rounded-2xl shadow-sm border border-gray-100 font-bold text-sm text-gray-600 disabled:opacity-50 hover:bg-gray-50 transition-all"
-                >
-                  Next
-                </button>
-              </div>
+                {/* Historical Route Logs Table */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-slate-800">Historical Route Logs / Recent Activity</h2>
+                    <span className="text-xs text-slate-500">Showing {filteredHistory.length} records</span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                          <th className="px-4 py-3">Vehicle No</th>
+                          <th className="px-4 py-3">Trip ID</th>
+                          <th className="px-4 py-3">Customer</th>
+                          <th className="px-4 py-3">Original Route</th>
+                          <th className="px-4 py-3">Diverted To</th>
+                          <th className="px-4 py-3">Remarks</th>
+                          <th className="px-4 py-3">Date & Time</th>
+                          <th className="px-4 py-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-xs">
+                        {filteredHistory.map((item) => (
+                          <tr key={`row-${item.id}`} className="hover:bg-slate-50/80">
+                            <td className="px-4 py-3 font-bold text-slate-900">{item.vehicle_no}</td>
+                            <td className="px-4 py-3 font-semibold text-blue-600">TRP-{item.trip_id}</td>
+                            <td className="px-4 py-3 text-slate-700">{item.customer_name || "—"}</td>
+                            <td className="px-4 py-3 text-slate-500 line-through">{item.old_destination || "—"}</td>
+                            <td className="px-4 py-3 font-semibold text-blue-700">{item.new_destination || "—"}</td>
+                            <td className="px-4 py-3 text-slate-600 max-w-[200px] truncate">{item.remarks || "—"}</td>
+                            <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{formatDate(item.created_at)}</td>
+                            <td className="px-4 py-3">
+                              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
+                                Diverted
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </>
             )}
           </div>
         </main>

@@ -243,6 +243,10 @@ function StockTransfersContent() {
               <div className="flex items-center gap-3">
                 <span className="bg-blue-100 text-blue-600 p-2 rounded-lg text-lg">🚚</span>
                 <h2 className="text-lg font-bold text-gray-800 tracking-tight">Stock Transfer Details</h2>
+                <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Live / Updating
+                </span>
               </div>
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <Link
@@ -263,6 +267,32 @@ function StockTransfersContent() {
                   </svg>
                   <span>Refresh</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Summary KPI Cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-gray-100">
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold text-slate-500">Total Transfers</div>
+                <div className="text-lg font-black text-slate-900">{(transfers || []).length}</div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold text-slate-500">In Transit</div>
+                <div className="text-lg font-black text-amber-600">
+                  {(transfers || []).filter((t) => String(t.status || '').toLowerCase() !== 'completed').length}
+                </div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold text-slate-500">Completed</div>
+                <div className="text-lg font-black text-emerald-600">
+                  {(transfers || []).filter((t) => String(t.status || '').toLowerCase() === 'completed').length}
+                </div>
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                <div className="text-[11px] font-semibold text-slate-500">Volume</div>
+                <div className="text-lg font-black text-blue-700">
+                  {(transfers || []).reduce((sum, t) => sum + (Number(t.transfer_quantity || t.quantity) || 0), 0).toLocaleString('en-IN')} Ltr
+                </div>
               </div>
             </div>
           </div>

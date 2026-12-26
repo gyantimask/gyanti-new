@@ -322,8 +322,8 @@ function CreateLoadingUnloadingContent() {
                 required
               >
                 <option value="">-- Select Driver --</option>
-                {employees.map((emp) => (
-                  <option key={emp.name} value={emp.name}>
+                {employees.map((emp, idx) => (
+                  <option key={emp.id ?? `${emp.name}-${idx}`} value={emp.name}>
                     {emp.name}
                   </option>
                 ))}
@@ -515,8 +515,8 @@ function CreateLoadingUnloadingContent() {
                   className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 >
                   <option value="">-- Select Checked By --</option>
-                  {employees.map((emp) => (
-                    <option key={emp.name} value={emp.name}>
+                  {employees.map((emp, idx) => (
+                    <option key={emp.id ?? `${emp.name}-${idx}`} value={emp.name}>
                       {emp.name}
                     </option>
                   ))}
@@ -784,9 +784,13 @@ function CreateLoadingUnloadingContent() {
 
           {/* Stamp */}
           <div className="text-right mt-6">
-            <div className="inline-block border-2 border-gray-400 p-4 rounded">
-              <p className="text-sm font-semibold">Company Stamp</p>
-              <p className="text-xs text-gray-600">Authorized Signature</p>
+            <div className="inline-block text-center">
+              <img
+                src="/lr_stamp_sign.png"
+                alt="Company Stamp"
+                className="h-20 w-auto object-contain mx-auto mb-1"
+              />
+              <p className="text-xs font-semibold text-gray-700">Authorized Signature</p>
             </div>
           </div>
         </form>

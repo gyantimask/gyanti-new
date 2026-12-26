@@ -15,8 +15,10 @@ const dbConfig = {
   reconnect: true,
 };
 
-// Create pool
-const pool = mysql.createPool(dbConfig);
+// Create pool (reuse across HMR reloads in Next.js dev mode)
+const pool =
+  globalThis.__mysqlPool ??
+  (globalThis.__mysqlPool = mysql.createPool(dbConfig));
 
 export async function getConnection() {
   return await pool.getConnection();

@@ -341,7 +341,7 @@ function LRManagementContent() {
       setError('');
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 20000);
+      const timeoutId = setTimeout(() => controller.abort('Request timeout'), 60000);
 
       const response = await fetch(`/api/lr-list?page=${page}&limit=${limit}`, {
         signal: controller.signal,

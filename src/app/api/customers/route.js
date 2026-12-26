@@ -23,9 +23,19 @@ export async function GET() {
         
         COALESCE(cb.total_day_amount, 0) AS total_day_amount,
         COALESCE(cb.day_limit, 0) AS day_limit,
-        COALESCE(cb.is_active, 1) AS is_active
+        COALESCE(cb.is_active, 1) AS is_active,
+        fh_latest.remaining_limit AS latest_remaining_limit
       FROM customers c 
       LEFT JOIN customer_balances cb ON c.id = cb.com_id 
+      LEFT JOIN (
+        SELECT fh.cl_id, fh.remaining_limit
+        FROM filling_history fh
+        INNER JOIN (
+          SELECT cl_id, MAX(id) AS max_id
+          FROM filling_history
+          GROUP BY cl_id
+        ) latest ON fh.id = latest.max_id
+      ) fh_latest ON c.id = fh_latest.cl_id
       WHERE c.roleid IN (1, 3)
       ORDER BY c.id DESC
     `);

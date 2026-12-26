@@ -236,110 +236,208 @@ function RentalReceiptContent() {
       </div>
 
       {/* Receipt Container */}
-      <div ref={receiptRef} className="print-container border-2 border-black m-4 text-black font-sans text-[11px] leading-relaxed pb-2 bg-white">
-
+      <div
+        ref={receiptRef}
+        className="print-container max-w-[760px] mx-auto my-4 p-5 bg-white text-slate-800 font-sans text-xs leading-normal rounded-2xl shadow-sm border border-slate-200"
+      >
         {/* Header Section */}
-        <div className="text-center p-3 pb-2 border-b-2 border-black">
-          <div className="text-2xl font-bold">RENTAL TRIP RECEIPT</div>
-          <div className="text-sm mt-1">Trip ID: #{trip.id}</div>
-        </div>
-
-        {/* Trip Information */}
-        <div className="grid grid-cols-2 gap-0 border-b border-black">
-          <div className="border-r border-black p-2">
-            <div className="font-bold border-b border-black pb-1 mb-1">Trip Details</div>
-            <div className="space-y-1">
-              <div><span className="font-semibold">Vehicle No:</span> {trip.vehicle_no || 'N/A'}</div>
-              <div><span className="font-semibold">Driver:</span> {trip.driver_name || 'N/A'}</div>
-              <div><span className="font-semibold">Driver Phone:</span> {trip.driver_number || 'N/A'}</div>
-              <div><span className="font-semibold">Status:</span> <span className={`font-bold ${trip.status === 'Completed' ? 'text-green-600' : 'text-orange-600'}`}>{trip.status}</span></div>
+        <div className="flex items-start justify-between border-b border-slate-200 pb-3 mb-3">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+              </svg>
+            </div>
+            <div>
+              <div className="text-lg font-extrabold text-slate-900 leading-normal">Gyanti Multiservices Pvt. Ltd.</div>
+              <div className="text-[10px] font-semibold text-slate-400 tracking-wider uppercase mt-0.5">
+                MULTISERVICES &amp; LOGISTICS
+              </div>
             </div>
           </div>
-          <div className="p-2">
-            <div className="font-bold border-b border-black pb-1 mb-1">Route Information</div>
-            <div className="space-y-1">
-              <div><span className="font-semibold">Source:</span> {trip.source || 'N/A'}</div>
-              <div><span className="font-semibold">Destination:</span> {trip.destination || 'N/A'}</div>
-              <div><span className="font-semibold">State:</span> {trip.state || 'N/A'}</div>
-              <div><span className="font-semibold">Trip Date:</span> {formatDate(trip.created_at)}</div>
+
+          <div className="text-right">
+            <div className="text-xl font-black text-slate-900 tracking-tight">RENTAL TRIP RECEIPT</div>
+            <div className="inline-block mt-1 px-3 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold text-xs">
+              TRIP ID: #{trip.id}
             </div>
           </div>
         </div>
 
-        {/* Customer Information */}
-        <div className="border-b border-black p-2">
-          <div className="font-bold border-b border-black pb-1 mb-1">Customer Information</div>
-          <div className="grid grid-cols-2 gap-0">
-            <div className="border-r border-black pr-2">
-              <div><span className="font-semibold">Name:</span> {trip.customer_name || 'N/A'}</div>
-              <div><span className="font-semibold">Company:</span> {trip.customer_company || 'N/A'}</div>
+        {/* Meta Row */}
+        <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 mb-3">
+          <span>
+            Receipt Date: <strong className="text-slate-800">{formatDate(trip.created_at)}</strong>
+          </span>
+          <span className="text-slate-300">|</span>
+          <span>
+            Generated: <strong className="text-slate-800">{new Date().toLocaleString('en-IN')}</strong>
+          </span>
+          <span className="text-slate-300">|</span>
+          <span>
+            Status: <strong className="text-emerald-700">{trip.status || 'Open'}</strong>
+          </span>
+        </div>
+
+        {/* Trip & Route Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+          <div className="rounded-xl border border-slate-200 p-4 bg-white">
+            <div className="text-xs font-bold text-slate-900 mb-2.5">Trip &amp; Driver Details</div>
+            <div className="space-y-1.5 text-xs">
+              <div className="text-slate-500">
+                Vehicle No: <span className="font-bold text-slate-900">{trip.vehicle_no || 'N/A'}</span>
+              </div>
+              <div className="text-slate-500">
+                Driver: <span className="font-bold text-slate-900">{trip.driver_name || 'N/A'}</span>
+              </div>
+              <div className="text-slate-500">
+                Driver Phone: <span className="font-bold text-slate-900">{trip.driver_number || 'N/A'}</span>
+              </div>
+              <div className="text-slate-500">
+                Status: <span className="font-bold text-slate-900">{trip.status || 'N/A'}</span>
+              </div>
             </div>
-            <div className="pl-2">
-              <div><span className="font-semibold">Phone:</span> {trip.customer_phone || 'N/A'}</div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 p-4 bg-white">
+            <div className="text-xs font-bold text-slate-900 mb-2.5">Route Information</div>
+            <div className="space-y-1.5 text-xs">
+              <div className="text-slate-500">
+                Source: <span className="font-bold text-slate-900">{trip.source || 'N/A'}</span>
+              </div>
+              <div className="text-slate-500">
+                Destination: <span className="font-bold text-slate-900">{trip.destination || 'N/A'}</span>
+              </div>
+              <div className="text-slate-500">
+                State: <span className="font-bold text-slate-900">{trip.state || 'N/A'}</span>
+              </div>
+              <div className="text-slate-500">
+                Trip Date: <span className="font-bold text-slate-900">{formatDate(trip.created_at)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Customer Details */}
+        <div className="mb-3">
+          <div className="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider mb-2">
+            CUSTOMER DETAILS
+          </div>
+          <div className="rounded-xl border border-slate-200 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white">
+            <div>
+              <div className="text-[11px] text-slate-400">Customer Name:</div>
+              <div className="font-bold text-slate-900 mt-0.5">{trip.customer_name || 'N/A'}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-slate-400">Company:</div>
+              <div className="font-bold text-slate-900 mt-0.5">{trip.customer_company || 'N/A'}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-slate-400">Contact Phone:</div>
+              <div className="font-bold text-slate-900 mt-0.5">{trip.customer_phone || 'N/A'}</div>
             </div>
           </div>
         </div>
 
         {/* Financial Summary */}
-        <div className="grid grid-cols-3 gap-0 border-b border-black">
-          <div className="border-r border-black p-2 text-center">
-            <div className="font-bold border-b border-black pb-1 mb-1">Total Revenue</div>
-            <div className="text-lg font-bold text-green-600">{formatCurrency(trip.received_amount)}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          <div className="rounded-xl border border-slate-200 p-4 text-center bg-white">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">TOTAL REVENUE</div>
+            <div className="text-xl font-black text-slate-900">{formatCurrency(trip.received_amount)}</div>
           </div>
-          <div className="border-r border-black p-2 text-center">
-            <div className="font-bold border-b border-black pb-1 mb-1">Total Expenses</div>
-            <div className="text-lg font-bold text-red-600">{formatCurrency(trip.total_expense)}</div>
+          <div className="rounded-xl border border-slate-200 p-4 text-center bg-white">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">TOTAL EXPENSES</div>
+            <div className="text-xl font-black text-amber-600">{formatCurrency(trip.total_expense)}</div>
           </div>
-          <div className="p-2 text-center">
-            <div className="font-bold border-b border-black pb-1 mb-1">Profit/Loss</div>
-            <div className={`text-lg font-bold ${trip.profit_loss >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+          <div className="rounded-xl border border-slate-200 p-4 text-center bg-white">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">NET PROFIT / LOSS</div>
+            <div
+              className={`inline-block px-3 py-0.5 rounded-lg text-xl font-black ${
+                Number(trip.profit_loss || 0) >= 0
+                  ? 'bg-emerald-50 text-emerald-600'
+                  : 'bg-rose-50 text-rose-600'
+              }`}
+            >
               {formatCurrency(trip.profit_loss)}
             </div>
           </div>
         </div>
 
-        {/* Expenses Details */}
+        {/* Expenses Table */}
         {trip.expenses && trip.expenses.length > 0 && (
-          <div className="border-b border-black p-2">
-            <div className="font-bold border-b border-black pb-1 mb-1">Expense Details</div>
-            <div className="space-y-1">
-              {trip.expenses.map((expense, index) => (
-                <div key={index} className="flex justify-between">
-                  <span>{expense.type}: {expense.description || ''}</span>
-                  <span className="font-semibold">{formatCurrency(expense.amount)}</span>
-                </div>
-              ))}
+          <div className="mb-4">
+            <div className="text-xs font-bold text-slate-900 mb-2">Expense Details</div>
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                    <th className="px-3 py-2 w-12">S.NO.</th>
+                    <th className="px-3 py-2">VOUCHER NO.</th>
+                    <th className="px-3 py-2">EXPENSE DESCRIPTION</th>
+                    <th className="px-3 py-2">DURATION / REMARKS</th>
+                    <th className="px-3 py-2 text-right">AMOUNT (₹)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {trip.expenses.map((expense, index) => (
+                    <tr key={index}>
+                      <td className="px-3 py-1.5 text-slate-500">{index + 1}</td>
+                      <td className="px-3 py-1.5 font-medium text-slate-700">{expense.voucher_no || '—'}</td>
+                      <td className="px-3 py-1.5 text-slate-800">
+                        {expense.type ? `${expense.type}${expense.description ? ` - ${expense.description}` : ''}` : expense.description || '—'}
+                      </td>
+                      <td className="px-3 py-1.5 text-slate-500">{expense.remarks || '—'}</td>
+                      <td className="px-3 py-1.5 text-right font-semibold text-slate-900">{formatCurrency(expense.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-slate-50 border-t border-slate-200 font-bold text-slate-900">
+                    <td colSpan={4} className="px-3 py-2 text-right">Total Expenses</td>
+                    <td className="px-3 py-2 text-right">{formatCurrency(trip.total_expense)}</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
           </div>
         )}
 
         {/* Advances Details */}
         {trip.advances && trip.advances.length > 0 && (
-          <div className="border-b border-black p-2">
-            <div className="font-bold border-b border-black pb-1 mb-1">Advance Payments</div>
-            <div className="space-y-1">
-              {trip.advances.map((advance, index) => (
-                <div key={index} className="flex justify-between">
-                  <span>Advance Payment {index + 1}: {advance.remarks || ''}</span>
-                  <span className="font-semibold">{formatCurrency(advance.amount)}</span>
-                </div>
-              ))}
+          <div className="mb-6">
+            <div className="text-xs font-bold text-slate-900 mb-2">Advance Payments</div>
+            <div className="rounded-xl border border-slate-200 overflow-hidden">
+              <div className="divide-y divide-slate-100 text-xs">
+                {trip.advances.map((advance, index) => (
+                  <div key={index} className="px-3 py-2 flex justify-between">
+                    <span className="text-slate-700">Advance Payment {index + 1}: {advance.remarks || '—'}</span>
+                    <span className="font-bold text-slate-900">{formatCurrency(advance.amount)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
 
         {/* Remarks */}
         {trip.remarks && (
-          <div className="p-2">
-            <div className="font-bold border-b border-black pb-1 mb-1">Remarks</div>
-            <div>{trip.remarks}</div>
+          <div className="mb-5 rounded-xl border border-slate-200 p-3 bg-slate-50">
+            <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Remarks</div>
+            <div className="text-xs text-slate-700">{trip.remarks}</div>
           </div>
         )}
 
         {/* Footer */}
-        <div className="text-center p-2 text-xs text-gray-600 border-t border-black">
-          <div>This is a computer-generated receipt</div>
-          <div>Generated on: {new Date().toLocaleString('en-IN')}</div>
+        <div className="border-t border-slate-200 pt-4 mt-4 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-2 text-[10px] text-slate-500">
+          <div>
+            <div className="font-bold text-slate-700 mb-0.5">Notes / Disclaimer:</div>
+            <div>This is an official computer-generated receipt issued by Gyanti Multiservices Pvt. Ltd.</div>
+            <div>No physical signature is required.</div>
+          </div>
+          <div className="font-bold text-slate-700 uppercase tracking-wider">
+            SYSTEM GENERATED • GYANTI MULTISERVICES PVT. LTD.
+          </div>
         </div>
       </div>
 

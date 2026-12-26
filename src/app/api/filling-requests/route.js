@@ -270,17 +270,12 @@ export async function GET(request) {
 
     console.log('📋 Executing queries...');
 
-    // Get total records count
-    console.log('🔢 Count query:', countQuery);
-    console.log('🔢 Count params:', countParams);
-    const countResult = await executeQuery(countQuery, countParams);
+    // Run count and main query in parallel
+    const [countResult, requests] = await Promise.all([
+      executeQuery(countQuery, countParams),
+      executeQuery(query, params)
+    ]);
     const totalRecords = countResult[0]?.total || 0;
-    console.log('📈 Total records found:', totalRecords);
-
-    // Get requests data
-    console.log('📋 Main query:', query);
-    console.log('📋 Main params:', params);
-    const requests = await executeQuery(query, params);
 
     console.log('✅ Raw requests from database:', requests?.length || 0);
     console.log('📄 Sample request data:', requests?.[0] || 'No data');
@@ -619,7 +614,7 @@ export async function POST(request) {
 
     // Check customer type from customer_balances table using com_id (same as cid)
     const balanceCheckRows = await executeQuery(
-      'SELECT day_limit, amtlimit FROM customer_balances WHERE com_id = ?',
+      'SELECT day_limit, amtlimit, balance, cst_limit FROM customer_balances WHERE com_id = ?',
       [parseInt(customer)]
     );
     
@@ -641,9 +636,11 @@ export async function POST(request) {
         const price = priceRows.length > 0 ? parseFloat(priceRows[0].price) || 0 : 0;
         const requestedAmount = price * (parseFloat(qty) || 0);
         const amtlimit = balanceCheckRows.length > 0 ? parseFloat(balanceCheckRows[0].amtlimit) || 0 : 0;
-        if (requestedAmount > amtlimit) {
+        const currentBalance = balanceCheckRows.length > 0 ? parseFloat(balanceCheckRows[0].balance) || 0 : 0;
+        const cstLimit = balanceCheckRows.length > 0 ? parseFloat(balanceCheckRows[0].cst_limit) || 0 : 0;
+        if (requestedAmount > amtlimit || (cstLimit > 0 && currentBalance + requestedAmount > cstLimit)) {
           return NextResponse.json({
-            error: 'Insufficient credit limit. Please recharge to continue.'
+            error: 'Insufficient credit limit. Outstanding cannot exceed credit limit (cst_limit).'
           }, { status: 403 });
         }
       }

@@ -17,6 +17,9 @@ export async function GET(request) {
     const from_date = searchParams.get("from_date");
     const to_date = searchParams.get("to_date");
     const fs_id = searchParams.get("fs_id");
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "25", 10) || 25));
+    const offset = (page - 1) * limit;
 
     const cid = id ? parseInt(id) : 0;
 
@@ -114,12 +117,15 @@ export async function GET(request) {
       sql += " AND " + conditions.join(" AND ");
     }
 
-    sql += " ORDER BY fh.id DESC";
+    const countSql = `SELECT COUNT(*) AS total FROM (${sql}) AS sub`;
+    sql += ` ORDER BY fh.id DESC LIMIT ${limit} OFFSET ${offset}`;
 
-    console.log('🔍 Stock History Query:', sql);
-    console.log('🔍 Stock History Params:', params);
-
-    const rows = await executeQuery(sql, params);
+    const [countResult, rows] = await Promise.all([
+      executeQuery(countSql, params),
+      executeQuery(sql, params),
+    ]);
+    const totalItems = Number(countResult[0]?.total || 0);
+    const totalPages = Math.max(1, Math.ceil(totalItems / limit));
 
     console.log('✅ Stock History Rows Count:', rows?.length || 0);
     
@@ -285,6 +291,12 @@ export async function GET(request) {
         filling_stations,
         products,
         rows: filteredRows || [],
+        pagination: {
+          currentPage: page,
+          totalPages,
+          totalItems,
+          itemsPerPage: limit,
+        },
         filters: {
           pname: pname || "",
           from_date: from_date || "",

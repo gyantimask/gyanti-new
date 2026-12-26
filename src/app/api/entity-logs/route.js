@@ -58,7 +58,25 @@ export async function GET(request) {
         LIMIT 50
       `;
       
-      logs = await executeQuery(logsQuery, [String(entityId)]);
+      logs = await executeQuery(logsQuery, [String(entityId)]).catch(() => []);
+
+      // Fallback to audit_log if stock_transfer_logs has no entries
+      if (!logs || logs.length === 0) {
+        logs = await executeQuery(
+          `SELECT 
+            al.*,
+            COALESCE(ep.name, al.user_name) as user_name,
+            ep.name as employee_name,
+            al.created_at as performed_at
+          FROM audit_log al
+          LEFT JOIN employee_profile ep ON al.user_id = ep.id
+          WHERE (al.record_type = 'stock_transfer' OR al.page = 'Stock Transfer')
+            AND (al.record_id = ? OR al.unique_code = ?)
+          ORDER BY al.created_at DESC, al.id DESC
+          LIMIT 50`,
+          [Number(entityId) || 0, String(entityId)]
+        ).catch(() => []);
+      }
     } else {
       // Original query for other entity types
       logsQuery = `
@@ -92,7 +110,25 @@ export async function GET(request) {
         LIMIT 50
       `;
 
-      logs = await executeQuery(logsQuery, [String(entityId)]);
+      logs = await executeQuery(logsQuery, [String(entityId)]).catch(() => []);
+
+      // Fallback to audit_log if stock_transfer_logs has no entries
+      if (!logs || logs.length === 0) {
+        logs = await executeQuery(
+          `SELECT 
+            al.*,
+            COALESCE(ep.name, al.user_name) as user_name,
+            ep.name as employee_name,
+            al.created_at as performed_at
+          FROM audit_log al
+          LEFT JOIN employee_profile ep ON al.user_id = ep.id
+          WHERE (al.record_type = 'stock_transfer' OR al.page = 'Stock Transfer')
+            AND (al.record_id = ? OR al.unique_code = ?)
+          ORDER BY al.created_at DESC, al.id DESC
+          LIMIT 50`,
+          [Number(entityId) || 0, String(entityId)]
+        ).catch(() => []);
+      }
     }
 
     // Format dates

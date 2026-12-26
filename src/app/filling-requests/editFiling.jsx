@@ -217,8 +217,8 @@ const OtpModal = ({
                 onClick={handleResend}
                 disabled={!canResend || loading}
                 className={`font-medium ${canResend
-                    ? "text-blue-600 hover:text-blue-800"
-                    : "text-gray-400 cursor-not-allowed"
+                  ? "text-blue-600 hover:text-blue-800"
+                  : "text-gray-400 cursor-not-allowed"
                   }`}
               >
                 {canResend ? "Resend OTP" : `Resend in ${timer}s`}
@@ -321,8 +321,8 @@ const Icons = ({
           }}
           disabled={!canView}
           className={`p-1.5 rounded-full transition-colors ${canView
-              ? "text-blue-600 hover:bg-blue-50 cursor-pointer"
-              : "text-gray-400 cursor-not-allowed opacity-50"
+            ? "text-blue-600 hover:bg-blue-50 cursor-pointer"
+            : "text-gray-400 cursor-not-allowed opacity-50"
             }`}
           title={getViewButtonTitle()}
         >
@@ -339,8 +339,8 @@ const Icons = ({
           onClick={() => onEdit(request.id)}
           disabled={!canEdit}
           className={`p-1.5 rounded-full transition-colors ${canEdit
-              ? "text-green-600 hover:bg-green-50 cursor-pointer"
-              : "text-gray-400 cursor-not-allowed opacity-50"
+            ? "text-green-600 hover:bg-green-50 cursor-pointer"
+            : "text-gray-400 cursor-not-allowed opacity-50"
             }`}
           title={canEdit ? "Edit Request" : "Cannot edit"}
         >
@@ -378,8 +378,8 @@ const Icons = ({
         onClick={() => stationPhone && onCall(stationPhone, request.loading_station)}
         disabled={!stationPhone}
         className={`p-1.5 rounded-full transition-colors ${stationPhone
-            ? "text-green-600 hover:bg-green-50 cursor-pointer"
-            : "text-gray-400 cursor-not-allowed opacity-50"
+          ? "text-green-600 hover:bg-green-50 cursor-pointer"
+          : "text-gray-400 cursor-not-allowed opacity-50"
           }`}
         title={stationPhone ? `Call Station\nStation: ${request.loading_station}\nPhone: ${stationPhone}` : "No phone number"}
       >
@@ -393,8 +393,8 @@ const Icons = ({
         onClick={() => hasMapLink && onShare(request)}
         disabled={!hasMapLink}
         className={`p-1.5 rounded-full transition-colors ${hasMapLink
-            ? "text-blue-600 hover:bg-blue-50 cursor-pointer"
-            : "text-gray-400 cursor-not-allowed opacity-50"
+          ? "text-blue-600 hover:bg-blue-50 cursor-pointer"
+          : "text-gray-400 cursor-not-allowed opacity-50"
           }`}
         title={hasMapLink ? "Share Station Location" : "No map location"}
       >
@@ -503,9 +503,9 @@ const ExpandedDetails = ({ request, onClose, userRole = null }) => {
                 <div>
                   <label className="text-sm font-medium text-gray-600">Status</label>
                   <span className={`px-2 py-1 rounded-full text-xs ${request.status === "Pending" ? "bg-yellow-100 text-yellow-800" :
-                      request.status === "Processing" ? "bg-blue-100 text-blue-800" :
-                        request.status === "Completed" ? "bg-green-100 text-green-800" :
-                          "bg-red-100 text-red-800"
+                    request.status === "Processing" ? "bg-blue-100 text-blue-800" :
+                      request.status === "Completed" ? "bg-green-100 text-green-800" :
+                        "bg-red-100 text-red-800"
                     }`}>
                     {request.status}
                   </span>
@@ -733,9 +733,9 @@ const RequestRow = ({ request, index, onView, onEdit, onExpand, onCall, onShare,
                 aria-label="Preview image"
                 title="Click to preview"
               >
-                <img 
-                  src={src} 
-                  alt={`doc ${idx + 1}`} 
+                <img
+                  src={src}
+                  alt={`doc ${idx + 1}`}
                   className="w-full h-full object-cover bg-gray-100"
                   onError={(e) => {
                     console.warn('⚠️ Desktop image failed to load:', src);
@@ -1051,7 +1051,7 @@ const MobileRequestCard = ({ request, index, onView, onEdit, onExpand, onCall, o
       <div className="space-y-3 text-sm">
         {/* Mobile thumbnails */}
         <div className="flex items-center gap-2">
-          {getRequestImages().slice(0,3).map((src, idx) => (
+          {getRequestImages().slice(0, 3).map((src, idx) => (
             <button
               key={idx}
               onClick={() => setImagePreview(src)}
@@ -1059,9 +1059,9 @@ const MobileRequestCard = ({ request, index, onView, onEdit, onExpand, onCall, o
               aria-label="Preview image"
               title="Click to preview"
             >
-              <img 
-                src={src} 
-                alt={`doc ${idx + 1}`} 
+              <img
+                src={src}
+                alt={`doc ${idx + 1}`}
                 className="w-full h-full object-cover bg-gray-100"
                 onError={(e) => {
                   console.warn('⚠️ Mobile image failed to load:', src);
@@ -1195,9 +1195,9 @@ const MobileRequestCard = ({ request, index, onView, onEdit, onExpand, onCall, o
           </>
         )}
       </div>
-      <div className="flex justify-between items-center mt-4 pt-3 border-t">
+      <div className="flex flex-wrap justify-between items-center gap-2 mt-4 pt-3 border-t">
         <div className="text-xs text-gray-500">Request ID: {request.rid}</div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={() => setIsExpanded(!isExpanded)}
             className="p-1.5 text-green-600 hover:bg-green-50 rounded-full transition-colors flex items-center justify-center"
@@ -1402,14 +1402,14 @@ const StatusFilters = ({ currentStatus, onStatusChange, userRole = null }) => {
           key={option.value}
           onClick={() => onStatusChange(option.value)}
           className={`px-3 py-1.5 rounded-lg text-xs md:text-sm font-semibold transition-all duration-200 ${currentStatus === option.value
-              ? option.value === ""
-                ? "bg-gray-700 text-white shadow-lg"
-                : option.value === "Pending"
-                  ? "bg-yellow-500 text-white shadow-lg"
-                  : option.value === "Processing"
-                    ? "bg-blue-600 text-white shadow-lg"
-                    : "bg-green-600 text-white shadow-lg"
-              : "bg-gray-200 text-gray-700 hover:bg-gray-300 shadow-sm"
+            ? option.value === ""
+              ? "bg-gray-700 text-white shadow-lg"
+              : option.value === "Pending"
+                ? "bg-yellow-500 text-white shadow-lg"
+                : option.value === "Processing"
+                  ? "bg-blue-600 text-white shadow-lg"
+                  : "bg-green-600 text-white shadow-lg"
+            : "bg-gray-200 text-gray-700 hover:bg-gray-300 shadow-sm"
             }`}
         >
           {option.label}
@@ -2025,7 +2025,7 @@ export default function FillingRequests() {
   const requestItems = useMemo(() =>
     filteredRequests.map((request, index) => (
       <RequestRow
-        key={request.id}
+        key={`${request.id}-${index}`}
         request={request}
         index={index}
         onView={handleView}
@@ -2377,7 +2377,7 @@ export default function FillingRequests() {
           {permissions.can_create && userRole >= 3 && (
             <a
               href="/create-request"
-              className="fixed bottom-6 right-6 bg-blue-600 text-white px-4 py-3 md:px-6 md:py-3 rounded-full shadow-lg hover:bg-blue-700 transition-colors z-10 flex items-center text-sm md:text-base"
+              className="fixed bottom-16 right-4 sm:bottom-16 sm:right-6 bg-blue-600 text-white px-4 py-3 md:px-6 md:py-3 rounded-full shadow-lg hover:bg-blue-700 transition-colors z-50 flex items-center text-sm md:text-base"
             >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />

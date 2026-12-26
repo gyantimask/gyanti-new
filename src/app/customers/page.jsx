@@ -379,16 +379,19 @@ function CustomersPage() {
     };
   }, []);
 
-  // Calculate remaining limit (can be negative)
-  const calculateRemainingLimit = useCallback((balance, limit) => {
+  // Calculate remaining limit (prefer latest filling_history.remaining_limit if available)
+  const calculateRemainingLimit = useCallback((balance, limit, latestRemainingLimit = null) => {
+    if (latestRemainingLimit !== null && latestRemainingLimit !== undefined) {
+      return Number(latestRemainingLimit) || 0;
+    }
     const bal = Number(balance) || 0;
     const lim = Number(limit) || 0;
     return lim - bal; // Can be negative
   }, []);
 
   // Get status color based on remaining limit
-  const getRemainingLimitStatus = useCallback((balance, limit) => {
-    const remaining = calculateRemainingLimit(balance, limit);
+  const getRemainingLimitStatus = useCallback((balance, limit, latestRemainingLimit = null) => {
+    const remaining = calculateRemainingLimit(balance, limit, latestRemainingLimit);
 
     if (remaining < 0) {
       return {
@@ -568,12 +571,12 @@ function CustomersPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
+    <div className="flex min-h-screen bg-slate-50">
       <div className="hidden lg:block fixed left-0 top-0 h-screen z-50">
         <Sidebar />
       </div>
 
-      <div className="lg:ml-64 flex flex-col flex-1 min-h-screen">
+      <div className="lg:ml-64 flex flex-col flex-1 min-w-0 w-full min-h-screen overflow-x-hidden">
         <div className="flex-shrink-0">
           <Header />
         </div>
@@ -629,25 +632,25 @@ function CustomersPage() {
                   </div>
                   <input
                     type="text"
-                    placeholder="Search customers..."
-                    className="w-full lg:w-64 border-2 border-purple-100 rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-200 transition-all duration-300 bg-white/70 backdrop-blur-sm text-sm lg:text-base placeholder-purple-300"
+                    placeholder="Search customers by name, ID, phone..."
+                    className="w-full lg:w-72 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all bg-white text-sm text-slate-800 placeholder-slate-400"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
                 </div>
                 <Link
                   href="/customers/activity-logs"
-                  className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white px-6 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center space-x-2 font-semibold text-sm lg:text-base whitespace-nowrap transform hover:scale-105"
+                  className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center space-x-2 font-semibold text-sm whitespace-nowrap"
                 >
-                  <BiSearch className="text-lg" />
+                  <BiSearch className="text-base text-slate-500" />
                   <span>Activity Logs</span>
                 </Link>
                 {permissions.can_create && (
                   <Link
                     href="/customers/add"
-                    className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-6 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center space-x-2 font-semibold text-sm lg:text-base whitespace-nowrap transform hover:scale-105"
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center space-x-2 font-semibold text-sm whitespace-nowrap"
                   >
-                    <BiPlus className="text-lg" />
+                    <BiPlus className="text-base" />
                     <span>Add Customer</span>
                   </Link>
                 )}
@@ -677,12 +680,12 @@ function CustomersPage() {
               {stats.map((stat, index) => (
                 <div
                   key={index}
-                  className={`bg-gradient-to-r ${stat.color} text-white p-4 rounded-2xl shadow-lg transform hover:scale-105 transition-transform duration-200 cursor-pointer ${activeFilter === stat.filter ? 'ring-4 ring-white ring-opacity-50' : ''
+                  className={`bg-white border border-slate-200 text-slate-900 p-4 rounded-2xl shadow-sm hover:border-blue-300 transition-all cursor-pointer ${activeFilter === stat.filter ? 'ring-2 ring-blue-500 border-blue-500' : ''
                     }`}
                   onClick={() => handleStatClick(stat.filter)}
                 >
-                  <div className="text-2xl font-bold">{stat.value}</div>
-                  <div className="text-opacity-90 text-sm mt-1">{stat.title}</div>
+                  <div className="text-slate-500 text-xs font-semibold">{stat.title}</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{stat.value}</div>
                 </div>
               ))}
             </div>
@@ -752,7 +755,7 @@ function CustomersPage() {
                             const clientTypeInfo = getClientType(c.client_type);
                             const dayLimitStatus = getDayLimitStatus(c);
                             const isDayLimit = c.client_type === "3";
-                            const remainingLimitInfo = !isDayLimit ? getRemainingLimitStatus(c.balance, c.cst_limit) : null;
+                            const remainingLimitInfo = !isDayLimit ? getRemainingLimitStatus(c.balance, c.cst_limit, c.latest_remaining_limit) : null;
                             const dayLimitBalance = isDayLimit ? getDayLimitBalance(c.balance) : null;
 
                             return (
@@ -1006,7 +1009,7 @@ function CustomersPage() {
                         const clientTypeInfo = getClientType(c.client_type);
                         const dayLimitStatus = getDayLimitStatus(c);
                         const isDayLimit = c.client_type === "3";
-                        const remainingLimitInfo = !isDayLimit ? getRemainingLimitStatus(c.balance, c.cst_limit) : null;
+                        const remainingLimitInfo = !isDayLimit ? getRemainingLimitStatus(c.balance, c.cst_limit, c.latest_remaining_limit) : null;
                         const dayLimitBalance = isDayLimit ? getDayLimitBalance(c.balance) : null;
 
                         return (
@@ -1282,7 +1285,7 @@ function CustomersPage() {
                         <div className="text-sm font-semibold text-purple-700">
                           Showing {indexOfFirst + 1} to {Math.min(indexOfLast, filteredCustomers.length)} of {filteredCustomers.length} customers
                         </div>
-                        <div className="flex items-center space-x-2">
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
                           <button
                             onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
                             disabled={currentPage === 1}

@@ -647,12 +647,12 @@ function PdfLoadingUnloadingContent() {
           </div>
 
           <div className="w-1/4 text-right">
-            <div className="inline-block border-2 border-gray-400 p-2 rounded bg-white">
+            <div className="inline-block">
               <img
                 id="stamp-image-el"
-                src="/mpcl_stamp.jpg"
+                src="/lr_stamp_sign.png"
                 alt="Company Stamp"
-                className="h-20 w-auto"
+                className="h-14 w-auto object-contain"
                 onError={(e) => {
                   e.target.style.display = 'none';
                   if (e.target.nextSibling) {

@@ -30,7 +30,7 @@ export default withPWA({
   dest: 'public',
   register: true,
   skipWaiting: true,
-  disable: false, // Keep PWA enabled
+  disable: process.env.NODE_ENV === 'development', // Disable PWA in dev for fast reloads
   customWorkerDir: 'worker', // Injects push/notification handlers into SW
   buildExcludes: [/middleware-manifest\.json$/],
   runtimeCaching: [
