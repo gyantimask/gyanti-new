@@ -4,10 +4,7 @@ import { cookies } from 'next/headers';
 import { NextResponse } from "next/server";
 
 function getIndianTime() {
-  const now = new Date();
-  const offset = 5.5 * 60 * 60 * 1000;
-  const istTime = new Date(now.getTime() + offset);
-  return istTime.toISOString().slice(0, 19).replace('T', ' ');
+  return new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Kolkata' });
 }
 
 export async function GET(request) {
