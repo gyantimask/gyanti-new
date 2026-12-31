@@ -52,6 +52,12 @@ function CreateLRContent() {
     invoice_no: '',
     net_wt: '',
     gp_no: '',
+    consigner_gst: '',
+    consigner_mobile: '',
+    consignee_gst: '',
+    consignee_mobile: '',
+    seal_no: '',
+    density: '',
     remarks: ''
   });
 
@@ -438,6 +444,32 @@ function CreateLRContent() {
                     className="w-full px-3 py-2 sm:py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   />
                 </div>
+                <div>
+                  <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                    Consigner GST:
+                  </label>
+                  <input
+                    type="text"
+                    name="consigner_gst"
+                    value={formData.consigner_gst || ''}
+                    onChange={handleChange}
+                    placeholder="Enter Consigner GST"
+                    className="w-full px-3 py-2 sm:py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                    Consigner Mobile:
+                  </label>
+                  <input
+                    type="text"
+                    name="consigner_mobile"
+                    value={formData.consigner_mobile || ''}
+                    onChange={handleChange}
+                    placeholder="Enter Consigner Mobile"
+                    className="w-full px-3 py-2 sm:py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                  />
+                </div>
               </div>
 
               {/* Consignee Details */}
@@ -463,6 +495,32 @@ function CreateLRContent() {
                     name="address_2"
                     value={formData.address_2}
                     onChange={handleChange}
+                    className="w-full px-3 py-2 sm:py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                    Consignee GST:
+                  </label>
+                  <input
+                    type="text"
+                    name="consignee_gst"
+                    value={formData.consignee_gst || ''}
+                    onChange={handleChange}
+                    placeholder="Enter Consignee GST"
+                    className="w-full px-3 py-2 sm:py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
+                    Consignee Mobile:
+                  </label>
+                  <input
+                    type="text"
+                    name="consignee_mobile"
+                    value={formData.consignee_mobile || ''}
+                    onChange={handleChange}
+                    placeholder="Enter Consignee Mobile"
                     className="w-full px-3 py-2 sm:py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
                   />
                 </div>
@@ -500,18 +558,6 @@ function CreateLRContent() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                 <div>
                   <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
-                    GST No.:
-                  </label>
-                  <input
-                    type="text"
-                    name="gst_no"
-                    value={formData.gst_no}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 sm:py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm sm:text-base"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
                     Products:
                   </label>
                   <textarea
@@ -543,7 +589,7 @@ function CreateLRContent() {
                 </div>
                 <div>
                   <label className="block text-sm sm:text-base font-medium text-gray-700 mb-2">
-                    DEN No:
+                    Density:
                   </label>
                   <input
                     type="text"

@@ -1,5 +1,8 @@
 'use client';
 
+import CstHeader from '@/components/cstHeader';
+import Footer from '@/components/Footer';
+import Sidebar from '@/components/cstsidebar';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
@@ -180,17 +183,33 @@ function FillingDetailsContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        <div className="bg-white shadow rounded-lg">
-          <div className="px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <h1 className="text-2xl font-bold text-gray-900">Filling Request Details</h1>
+    <div className="flex min-h-screen bg-slate-50 overflow-x-hidden">
+      <Sidebar activePage="Filling Requests" />
+      <div className="flex flex-col flex-1 min-w-0">
+        <div className="sticky top-0 z-30">
+          <CstHeader />
+        </div>
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pb-4">
+      <div className="max-w-7xl mx-auto py-6 px-4 sm:px-6">
+        <div className="bg-white shadow-sm border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Filling Request Details</h1>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-xs font-mono font-semibold text-slate-600">{request?.rid || ''}</span>
+                  {request?.status && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {request.status}
+                    </span>
+                  )}
+                </div>
+              </div>
               <Link
                 href="/cst/filling-requests"
-                className="text-blue-600 hover:text-blue-800"
+                className="px-3.5 py-1.5 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50"
               >
-                Back to Requests
+                ← Back to Requests
               </Link>
             </div>
           </div>
@@ -202,6 +221,7 @@ function FillingDetailsContent() {
           )}
 
           <form onSubmit={handleSubmit} className="p-6">
+            <fieldset disabled={request?.status === 'Completed'} className="contents">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -553,7 +573,11 @@ function FillingDetailsContent() {
                 ) : 'Update Request'}
               </button>
             </div>
+            </fieldset>
           </form>
+        </div>
+      </div>
+          <Footer />
         </div>
       </div>
     </div>

@@ -1,5 +1,7 @@
 'use client';
 
+import CstHeader from '@/components/cstHeader';
+import Sidebar from '@/components/cstsidebar';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -13,6 +15,9 @@ export default function CustomerHistoryContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [customerInfo, setCustomerInfo] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const itemsPerPage = 20;
   const [summary, setSummary] = useState({});
   const [dayLimitInfo, setDayLimitInfo] = useState({ hasDayLimit: false });
   const [outstandings, setOutstandings] = useState({ yesterday: 0, today: 0, total: 0 });
@@ -183,7 +188,11 @@ export default function CustomerHistoryContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="flex h-screen bg-slate-50 overflow-hidden">
+      <Sidebar user={customerInfo} activePage="History" />
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <CstHeader user={customerInfo} />
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pb-16">
       {/* Header */}
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -312,27 +321,74 @@ export default function CustomerHistoryContent() {
                 </div>
               )}
 
-              {/* Product Filter */}
-              {products.length > 0 && (
-                <div className="mb-6">
-                  <label htmlFor="product-filter" className="block text-sm font-medium text-gray-700 mb-2">
-                    Filter by Product:
-                  </label>
-                  <select
-                    id="product-filter"
-                    value={selectedProduct}
-                    onChange={handleProductChange}
-                    className="block w-full max-w-xs pl-3 pr-10 py-2 text-base border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
+              {/* Product Filter & Search */}
+              <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                {products.length > 0 && (
+                  <div>
+                    <label htmlFor="product-filter" className="block text-xs font-semibold text-slate-600 mb-1.5">
+                      Filter by Product:
+                    </label>
+                    <select
+                      id="product-filter"
+                      value={selectedProduct}
+                      onChange={(e) => {
+                        setCurrentPage(1);
+                        handleProductChange(e);
+                      }}
+                      className="block w-full sm:w-56 pl-3 pr-8 py-2 text-sm border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-xl"
+                    >
+                      <option value="">All Products</option>
+                      {products.map((product) => (
+                        <option key={product} value={product}>
+                          {product}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 sm:justify-end">
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    placeholder="Search vehicle, station, product..."
+                    className="w-full sm:w-64 px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!transactions.length) return;
+                      const headers = ['Date', 'Station', 'Product', 'Vehicle', 'Type', 'Quantity', 'Amount', 'Outstanding', 'Remaining Limit'];
+                      const rows = transactions.map((t) => [
+                        formatDate(t.filling_date),
+                        t.station_name || '',
+                        t.pname || '',
+                        t.vehicle_number || '',
+                        t.trans_type || '',
+                        t.filling_qty || 0,
+                        t.amount || 0,
+                        t.new_amount || 0,
+                        t.remaining_limit || 0,
+                      ]);
+                      const csv = [headers, ...rows].map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
+                      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = 'customer-history.csv';
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 shadow-sm"
                   >
-                    <option value="">All Products</option>
-                    {products.map((product) => (
-                      <option key={product} value={product}>
-                        {product}
-                      </option>
-                    ))}
-                  </select>
+                    Export CSV
+                  </button>
                 </div>
-              )}
+              </div>
 
               {/* Transactions Table */}
               {transactions.length > 0 ? (
@@ -381,7 +437,19 @@ export default function CustomerHistoryContent() {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {transactions.map((transaction) => (
+                        {transactions
+                          .filter((t) => {
+                            const q = searchTerm.trim().toLowerCase();
+                            if (!q) return true;
+                            return (
+                              (t.vehicle_number || '').toLowerCase().includes(q) ||
+                              (t.station_name || '').toLowerCase().includes(q) ||
+                              (t.pname || '').toLowerCase().includes(q) ||
+                              (t.trans_type || '').toLowerCase().includes(q)
+                            );
+                          })
+                          .slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+                          .map((transaction) => (
                           <tr 
                             key={transaction.id} 
                             className="hover:bg-gray-50 transition-colors"
@@ -455,6 +523,57 @@ export default function CustomerHistoryContent() {
                     </table>
                   </div>
 
+                  {Math.ceil(transactions.length / itemsPerPage) > 1 && (
+                    <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 px-2">
+                      <div className="text-xs sm:text-sm text-gray-600">
+                        Page <span className="font-semibold">{currentPage}</span> of{' '}
+                        <span className="font-semibold">{Math.ceil(transactions.length / itemsPerPage)}</span> ({transactions.length} records)
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                          disabled={currentPage <= 1}
+                          className="px-3 py-1.5 text-xs sm:text-sm font-medium bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+                        >
+                          Previous
+                        </button>
+                        {(() => {
+                          const totalPages = Math.ceil(transactions.length / itemsPerPage);
+                          return Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                            const pageNum =
+                              totalPages <= 5
+                                ? i + 1
+                                : currentPage <= 3
+                                ? i + 1
+                                : currentPage >= totalPages - 2
+                                ? totalPages - 4 + i
+                                : currentPage - 2 + i;
+                            return (
+                              <button
+                                key={pageNum}
+                                onClick={() => setCurrentPage(pageNum)}
+                                className={`px-3 py-1.5 text-xs sm:text-sm font-medium border rounded-lg transition-colors ${
+                                  currentPage === pageNum
+                                    ? 'bg-blue-600 text-white border-blue-600'
+                                    : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100'
+                                }`}
+                              >
+                                {pageNum}
+                              </button>
+                            );
+                          });
+                        })()}
+                        <button
+                          onClick={() => setCurrentPage((p) => Math.min(Math.ceil(transactions.length / itemsPerPage), p + 1))}
+                          disabled={currentPage >= Math.ceil(transactions.length / itemsPerPage)}
+                          className="px-3 py-1.5 text-xs sm:text-sm font-medium bg-white border border-gray-300 rounded-lg hover:bg-gray-100 disabled:opacity-50"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Summary */}
                   <div className="mt-6 p-4 bg-gray-50 rounded-lg">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm text-gray-600">
@@ -492,6 +611,8 @@ export default function CustomerHistoryContent() {
           </div>
         </div>
       </main>
+        </div>
+      </div>
     </div>
   );
 }

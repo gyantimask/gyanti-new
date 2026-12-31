@@ -1,6 +1,9 @@
 // src/app/cst/user/page.jsx
 'use client';
 
+import CstHeader from '@/components/cstHeader';
+import Sidebar from '@/components/cstsidebar';
+
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -237,7 +240,11 @@ export default function UserList() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <div className="flex h-screen bg-slate-50 overflow-hidden">
+      <Sidebar activePage="My Users" />
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+        <CstHeader />
+        <div className="flex-1 overflow-y-auto overflow-x-hidden pb-16">
       {/* Header */}
       <header className="bg-white shadow-sm border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -527,11 +534,13 @@ export default function UserList() {
                           <svg className="w-4 h-4 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                           </svg>
-                          {new Date(customer.created_at || Date.now()).toLocaleDateString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric'
-                          })}
+                          {customer.created_at
+                            ? new Date(customer.created_at).toLocaleDateString('en-IN', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric'
+                              })
+                            : 'N/A'}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -741,12 +750,14 @@ export default function UserList() {
                     Created Date
                   </div>
                   <p className="text-gray-900 font-medium">
-                    {new Date(viewData.created_at || Date.now()).toLocaleDateString('en-IN', {
-                      weekday: 'long',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric'
-                    })}
+                    {viewData.created_at
+                      ? new Date(viewData.created_at).toLocaleDateString('en-IN', {
+                          weekday: 'long',
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })
+                      : 'N/A'}
                   </p>
                 </div>
               </div>
@@ -852,6 +863,8 @@ export default function UserList() {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }

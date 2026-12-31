@@ -10,6 +10,7 @@ const dbConfig = {
   waitForConnections: true,
   connectionLimit: 20,
   queueLimit: 0,
+  timezone: '+05:30',
   acquireTimeout: 60000,
   timeout: 60000,
   reconnect: true,

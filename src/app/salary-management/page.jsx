@@ -296,10 +296,63 @@ function SalaryManagementContent() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Salary Management</h1>
-        <p className="text-gray-600">Manage employee salaries, deductions, and payslips</p>
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold text-slate-900 mb-1">Salary Management</h1>
+        <p className="text-slate-600 text-sm">Manage employee salaries, deductions, and payslips</p>
       </div>
+
+      {/* 4-Step Payroll Progress Bar */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mb-6 overflow-x-auto">
+        <div className="flex items-center justify-between min-w-[600px] gap-3 text-xs font-semibold">
+          <div className="flex items-center gap-2 text-emerald-700">
+            <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">✓</span>
+            <span>Verify Attendance</span>
+          </div>
+          <div className="flex-1 h-0.5 bg-emerald-200" />
+          <div className="flex items-center gap-2 text-emerald-700">
+            <span className="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">✓</span>
+            <span>Review Additions &amp; Deductions</span>
+          </div>
+          <div className="flex-1 h-0.5 bg-blue-200" />
+          <div className="flex items-center gap-2 text-blue-700">
+            <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold">3</span>
+            <span>Process Net Salary</span>
+          </div>
+          <div className="flex-1 h-0.5 bg-slate-200" />
+          <div className="flex items-center gap-2 text-slate-500">
+            <span className="w-6 h-6 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">4</span>
+            <span>Generate Slips &amp; Lock</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 4 Summary KPI Cards */}
+      {(() => {
+        const list = Array.isArray(salaries) ? salaries : [];
+        const totalBudget = list.reduce((s, r) => s + (Number(r.basic_salary || r.gross_salary || 0)), 0);
+        const netPayable = list.reduce((s, r) => s + (Number(r.net_salary || 0)), 0);
+        const totalDed = list.reduce((s, r) => s + (Number(r.total_deductions || r.deductions || 0)), 0);
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+              <div className="text-xs font-semibold text-slate-500">Total Payroll Budget</div>
+              <div className="text-2xl font-black text-slate-900 mt-1">₹{totalBudget.toLocaleString('en-IN')}</div>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+              <div className="text-xs font-semibold text-slate-500">Net Payable Salary</div>
+              <div className="text-2xl font-black text-emerald-700 mt-1">₹{netPayable.toLocaleString('en-IN')}</div>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+              <div className="text-xs font-semibold text-slate-500">Total Deductions</div>
+              <div className="text-2xl font-black text-rose-600 mt-1">₹{totalDed.toLocaleString('en-IN')}</div>
+            </div>
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+              <div className="text-xs font-semibold text-slate-500">Employees Processed</div>
+              <div className="text-2xl font-black text-blue-700 mt-1">{list.length}</div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Initialization Message */}
       {tableNotInitialized && (

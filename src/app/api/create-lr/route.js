@@ -118,6 +118,12 @@ export async function POST(request) {
       invoice_no,
       net_wt,
       gp_no,
+      consigner_gst = '',
+      consigner_mobile = '',
+      consignee_gst = '',
+      consignee_mobile = '',
+      seal_no = '',
+      density = '',
       remarks
     } = formData;
     const lr_date = toSqlDate(rawLrDate);
@@ -175,12 +181,14 @@ export async function POST(request) {
         `UPDATE shipment SET 
         lr_id=?, mobile=?, email=?, pan=?, gst=?, lr_date=?, consigner=?, address_1=?, consignee=?, address_2=?, 
         from_location=?, to_location=?, tanker_no=?, gst_no=?, products=?, boe_no=?, wt_type=?, 
-        gross_wt=?, vessel=?, tare_wt=?, invoice_no=?, net_wt=?, gp_no=?, remarks=? 
+        gross_wt=?, vessel=?, tare_wt=?, invoice_no=?, net_wt=?, gp_no=?, remarks=?,
+        consigner_gst=?, consigner_mobile=?, consignee_gst=?, consignee_mobile=?, seal_no=?, density=?
         WHERE id=?`,
         [
           lr_id, mobile, email, pan, gst, lr_date, consigner, address_1, consignee, address_2,
           from_location, to_location, tanker_no, gst_no, products, boe_no, wt_type,
-          gross_wt, vessel, tare_wt, invoice_no, net_wt, gp_no, remarks, id
+          gross_wt, vessel, tare_wt, invoice_no, net_wt, gp_no, remarks,
+          consigner_gst, consigner_mobile, consignee_gst, consignee_mobile, seal_no, density, id
         ]
       );
     } else {
@@ -189,12 +197,14 @@ export async function POST(request) {
         `INSERT INTO shipment 
         (lr_id, mobile, email, pan, gst, lr_date, consigner, address_1, consignee, address_2, 
         from_location, to_location, tanker_no, gst_no, products, boe_no, wt_type, gross_wt, 
-        vessel, tare_wt, invoice_no, net_wt, gp_no, remarks)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        vessel, tare_wt, invoice_no, net_wt, gp_no, remarks,
+        consigner_gst, consigner_mobile, consignee_gst, consignee_mobile, seal_no, density)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         [
           lr_id, mobile, email, pan, gst, lr_date, consigner, address_1, consignee, address_2,
           from_location, to_location, tanker_no, gst_no, products, boe_no, wt_type,
-          gross_wt, vessel, tare_wt, invoice_no, net_wt, gp_no, remarks
+          gross_wt, vessel, tare_wt, invoice_no, net_wt, gp_no, remarks,
+          consigner_gst, consigner_mobile, consignee_gst, consignee_mobile, seal_no, density
         ]
       );
       lrId = result.insertId;

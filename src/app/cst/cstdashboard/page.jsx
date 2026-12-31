@@ -557,10 +557,10 @@ export default function CustomerDashboardPage() {
     <div className="flex h-screen bg-gray-50 overflow-hidden">
       <Sidebar user={user} activePage={activePage} setActivePage={setActivePage} />
 
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <CstHeader user={user} />
 
-        <main className="flex-1 p-4 lg:p-6 overflow-auto">
+        <main className="flex-1 p-4 lg:p-6 overflow-y-auto overflow-x-hidden pb-16">
 
           {activePage === "Dashboard" && (
             <div className="space-y-6">

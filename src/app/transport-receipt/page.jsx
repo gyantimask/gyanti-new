@@ -430,7 +430,7 @@ function TransportReceiptContent() {
               <div className="font-bold text-left pl-2 py-1 border-b border-black">AT OWNER'S RISK</div>
               <div className="p-2 space-y-1">
                 <p><span className="font-bold">Transporter GST:</span> 09AAGCG6220R1Z3</p>
-                <p><span className="font-bold">PAN No.:</span> -</p>
+                <p><span className="font-bold">PAN No.:</span> {displayData.pan || '-'}</p>
               </div>
             </div>
 
@@ -461,8 +461,8 @@ function TransportReceiptContent() {
             <div className="col-span-4 border-r border-black p-2 text-[10px] space-y-1">
               <div className="font-bold mb-1 break-words">Consignor: {displayData.consigner || '___________________________'}</div>
               <div className="space-y-1">
-                <div><span className="font-bold">GST No:</span> {displayData.gst || '___________________________'}</div>
-                <div><span className="font-bold">Mobile:</span> {displayData.mobile_1 || '___________________________'}</div>
+                <div><span className="font-bold">GST No:</span> {displayData.consigner_gst || displayData.gst || '___________________________'}</div>
+                <div><span className="font-bold">Mobile:</span> {displayData.consigner_mobile || displayData.mobile_1 || '___________________________'}</div>
                 <div className="leading-tight break-words"><span className="font-bold">Address:</span> {displayData.address_1 || '______________________________________________________'}</div>
                 <div className="break-words"><span className="font-bold">E-Way Bill:</span> {displayData.gp_no || '-'}</div>
                 <div><span className="font-bold">Generated on:</span> {formatDate(displayData.created_at || new Date())}</div>
@@ -474,8 +474,8 @@ function TransportReceiptContent() {
             <div className="col-span-5 border-r border-black p-2 text-[10px] space-y-1">
               <div className="font-bold mb-1 break-words">Consignee: {displayData.consignee || '___________________________'}</div>
               <div className="space-y-1">
-                <div><span className="font-bold">GST No:</span> {displayData.gst_no || '___________________________'}</div>
-                <div><span className="font-bold">Mobile:</span> {displayData.mobile_2 || '___________________________'}</div>
+                <div><span className="font-bold">GST No:</span> {displayData.consignee_gst || displayData.gst_no || '___________________________'}</div>
+                <div><span className="font-bold">Mobile:</span> {displayData.consignee_mobile || displayData.mobile_2 || '___________________________'}</div>
                 <div className="leading-tight break-words"><span className="font-bold">Address:</span> {displayData.address_2 || '______________________________________________________'}</div>
               </div>
             </div>
@@ -544,7 +544,14 @@ function TransportReceiptContent() {
                 <div className="col-span-1 bg-gray-50"></div>
               </div>
 
-              <div className="border-t border-black p-2 font-bold text-[10px] break-words">
+              {(displayData.vessel || displayData.seal_no || displayData.boe_no || displayData.density) && (
+                <div className="border-t border-black px-2 py-1 text-[10px] flex flex-wrap gap-4">
+                  <span><span className="font-bold">Seal No:</span> {displayData.vessel || displayData.seal_no || '-'}</span>
+                  <span><span className="font-bold">Density:</span> {displayData.boe_no || displayData.density || '-'}</span>
+                </div>
+              )}
+
+              <div className="border-t border-black p-2 font-bold text-[10px] break-words whitespace-pre-line">
                 Other Remark: {displayData.remarks || ''}
               </div>
             </div>
