@@ -315,7 +315,7 @@ const HRDashboardContent = () => {
     { title: "Advances", href: "/advances", icon: BiMoney, color: "text-amber-600 bg-amber-50" },
     { title: "Payment Release", href: "/payment-release", icon: BiSend, color: "text-rose-600 bg-rose-50" },
     { title: "Attendance", href: "/attendance", icon: BiCheckCircle, color: "text-emerald-600 bg-emerald-50" },
-    { title: "Monthly Summary", href: "/attendance/monthly-summary", icon: BiCalendar, color: "text-sky-600 bg-sky-50" },
+    { title: "Monthly Summary", href: "/attendance/dashboard", icon: BiCalendar, color: "text-sky-600 bg-sky-50" },
     { title: "Leave Management", href: "/leave", icon: BiCalendarMinus, color: "text-violet-600 bg-violet-50" },
     { title: "Leave History", href: "/leave-history", icon: BiCalendar, color: "text-amber-600 bg-amber-50" },
     { title: "My Salary", href: "/my-salary", icon: BiUser, color: "text-blue-600 bg-blue-50" },
@@ -510,7 +510,7 @@ const HRDashboardContent = () => {
                   Recent Activity &amp; Attendance Alerts
                 </h2>
                 <Link
-                  href="/attendance/monthly-summary"
+                  href="/attendance/dashboard"
                   className="text-xs font-semibold text-blue-600 hover:underline"
                 >
                   Full Report →
@@ -546,7 +546,7 @@ const HRDashboardContent = () => {
                         </td>
                         <td className="py-3.5 px-5 text-right">
                           <Link
-                            href="/attendance/monthly-summary"
+                            href="/attendance/dashboard"
                             className="inline-flex items-center px-3 py-1 rounded-md border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
                           >
                             View Details

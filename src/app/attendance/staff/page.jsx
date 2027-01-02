@@ -1,451 +1,527 @@
-// src/app/attendance/staff/page.jsx
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Sidebar from "@/components/sidebar";
 import { useSession } from "@/context/SessionContext";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  BiArrowBack,
+  BiCheckCircle,
+  BiChevronLeft,
+  BiChevronRight,
+  BiDownload,
+  BiPlus,
+  BiRefresh,
+  BiSearch,
+} from "react-icons/bi";
 
-// Loading component for Suspense
+const ROLE_TABS = [
+  { label: "Dashboard", href: "/attendance/dashboard", dot: "bg-blue-600" },
+  { label: "Daily Attendance", href: "/attendance", dot: "bg-teal-600" },
+  { label: "All Employees", href: "/attendance/all", dot: "bg-slate-800" },
+  { label: "Drivers", href: "/attendance/drivers", dot: "bg-sky-500" },
+  { label: "Team Leaders", href: "/attendance/team-leaders", dot: "bg-emerald-500" },
+  { label: "Accountants", href: "/attendance/accountants", dot: "bg-amber-500" },
+  { label: "Staff", href: "/attendance/staff", dot: "bg-slate-600", active: true },
+  { label: "Incharge", href: "/attendance/incharge", dot: "bg-violet-500" },
+  { label: "Admin", href: "/attendance/admin", dot: "bg-rose-500" },
+  { label: "Payroll & Payslips", href: "/payroll", dot: "bg-indigo-600" },
+  { label: "Activity Logs", href: "/attendance/activity-logs", dot: "bg-indigo-500" },
+];
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const DAY_NAMES = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+
 function LoadingFallback() {
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
+    <div className="flex h-screen bg-[#f4f6fb]">
+      <div className="hidden lg:block w-64 bg-white border-r border-slate-200 animate-pulse" />
       <div className="flex-1 flex flex-col">
-        <Header />
-        <main className="flex-1 p-6 flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading staff attendance page...</p>
-          </div>
-        </main>
-        <Footer />
+        <div className="h-16 bg-white border-b border-slate-200 animate-pulse" />
+        <div className="flex-1 p-6 space-y-4">
+          <div className="h-14 bg-slate-200 rounded-xl animate-pulse" />
+          <div className="h-96 bg-slate-200 rounded-xl animate-pulse" />
+        </div>
       </div>
     </div>
   );
 }
 
-// Main component content
 function StaffAttendanceContent() {
   const router = useRouter();
   const { user, loading: authLoading } = useSession();
-  const [staff, setStaff] = useState([]);
-  const [stations, setStations] = useState([]);
+
+  const now = new Date();
+  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [year, setYear] = useState(now.getFullYear());
+  const [employees, setEmployees] = useState([]);
+  const [attendanceMap, setAttendanceMap] = useState({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
-  const [selectedStation, setSelectedStation] = useState("");
-  const [selectedEmployees, setSelectedEmployees] = useState(new Set());
-  const [attendanceData, setAttendanceData] = useState({});
-  const [submitting, setSubmitting] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [page, setPage] = useState(1);
+  const [toast, setToast] = useState(null);
+  const pageSize = 10;
+
+  const showToast = (type, text) => {
+    setToast({ type, text });
+    setTimeout(() => setToast(null), 3500);
+  };
+
+  const fetchData = useCallback(async () => {
+    if (!user) return;
+    try {
+      setLoading(true);
+      const [empRes, repRes] = await Promise.all([
+        fetch("/api/attendance/employees"),
+        fetch(`/api/attendance/reports?month=${month}&year=${year}&daily=true`),
+      ]);
+
+      const empData = await empRes.json();
+      if (empData.success && Array.isArray(empData.employees)) {
+        const seen = new Set();
+        setEmployees(
+          empData.employees.filter((e) => {
+            if (Number(e.role) !== 1 || seen.has(e.id)) return false;
+            seen.add(e.id);
+            return true;
+          })
+        );
+      } else {
+        setEmployees([]);
+      }
+
+      if (repRes.ok) {
+        const repData = await repRes.json();
+        const map = {};
+        const records = repData.records || repData.data || [];
+        if (Array.isArray(records)) {
+          records.forEach((r) => {
+            const empId = r.employee_id || r.emp_id;
+            const dStr = r.attendance_date || r.date;
+            if (!empId || !dStr) return;
+            const day = new Date(dStr).getDate();
+            if (!map[empId]) map[empId] = {};
+            map[empId][day] = r.status;
+          });
+        }
+        setAttendanceMap(map);
+      }
+    } catch (err) {
+      console.error("Error loading staff:", err);
+      showToast("error", "Failed to load staff data");
+    } finally {
+      setLoading(false);
+    }
+  }, [user, month, year]);
 
   useEffect(() => {
     if (!authLoading && !user) {
       router.push("/login");
       return;
     }
-
     if (user) {
-      // Check if user has access
-      if (user.role === 1) {
+      if (Number(user.role) === 1) {
         router.push("/dashboard");
         return;
       }
-      fetchStations();
-      fetchStaff();
+      fetchData();
     }
-  }, [user, authLoading, router, selectedStation, selectedDate]);
+  }, [user, authLoading, router, fetchData]);
 
-  const fetchStations = async () => {
-    try {
-      const url = user ? `/api/stations?user_id=${user.id}&role=${user.role}` : '/api/stations';
-      const response = await fetch(url);
-      const data = await response.json();
-      
-      if (data.success && data.stations) {
-        setStations(data.stations);
-      } else if (Array.isArray(data)) {
-        setStations(data);
-      } else {
-        setStations([]);
-      }
-    } catch (error) {
-      console.error('Error fetching stations:', error);
-      setStations([]);
-    }
-  };
-
-  const fetchStaff = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      
-      let url = '/api/attendance/employees';
-      const params = new URLSearchParams();
-      if (selectedStation) params.append('station_id', selectedStation);
-      
-      const response = await fetch(`${url}?${params.toString()}`);
-      const data = await response.json();
-      
-      if (data.success) {
-        // Filter for staff role (role = 1)
-        const allStaff = data.employees ? data.employees.filter(emp => emp.role === 1) : [];
-        setStaff(allStaff);
-      } else {
-        setError(data.error || "Failed to fetch staff");
-      }
-    } catch (error) {
-      console.error('Error fetching staff:', error);
-      setError("Failed to load staff data");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Filter stations based on user role
-  const getAvailableStations = () => {
-    // Accountant, Admin - no station filter needed (can see all)
-    if (user?.role === 4 || user?.role === 5) {
-      return []; // Return empty array to hide station dropdown
-    }
-    // Team Leader - can see all stations
-    if (user?.role === 3) {
-      return stations; // Show all stations for team leader
-    }
-    else if (user?.role === 2) {
-      // Incharge - only their stations
-      if (!user.fs_id) return [];
-      const stationIds = user.fs_id.toString().split(',').map(id => id.trim()).filter(id => id);
-      return stations.filter(s => stationIds.includes(s.id.toString()));
-    }
-    // Staff (role 1) - only their stations
-    if (user?.role === 1) {
-      if (!user.fs_id) return [];
-      const stationIds = user.fs_id.toString().split(',').map(id => id.trim()).filter(id => id);
-      return stations.filter(s => stationIds.includes(s.id.toString()));
-    }
-    return [];
-  };
-
-  const availableStations = getAvailableStations();
-
-  const filteredStaff = staff.filter((emp, index, self) => 
-    (emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    emp.emp_code.toLowerCase().includes(searchTerm.toLowerCase())) &&
-    // Remove duplicates based on employee ID
-    self.findIndex(e => e.id === emp.id) === index
+  const daysInMonth = useMemo(() => new Date(year, month, 0).getDate(), [year, month]);
+  const daysList = useMemo(
+    () =>
+      Array.from({ length: daysInMonth }, (_, i) => {
+        const d = i + 1;
+        const dt = new Date(year, month - 1, d);
+        const dow = dt.getDay();
+        return { day: d, label: DAY_NAMES[dow], isWeekend: dow === 0 };
+      }),
+    [year, month, daysInMonth]
   );
 
-  const toggleEmployeeSelection = (employeeId) => {
-    const newSelected = new Set(selectedEmployees);
-    if (newSelected.has(employeeId)) {
-      newSelected.delete(employeeId);
-      const newAttendanceData = { ...attendanceData };
-      delete newAttendanceData[employeeId];
-      setAttendanceData(newAttendanceData);
-    } else {
-      newSelected.add(employeeId);
-      setAttendanceData({
-        ...attendanceData,
-        [employeeId]: {
-          status: 'Present',
-          check_in_time: '',
-          check_out_time: '',
-          remarks: ''
-        }
-      });
-    }
-    setSelectedEmployees(newSelected);
+  const prevMonth = () => {
+    setPage(1);
+    if (month === 1) {
+      setMonth(12);
+      setYear((y) => y - 1);
+    } else setMonth((m) => m - 1);
   };
 
-  const toggleAllStaff = () => {
-    if (selectedEmployees.size === filteredStaff.length) {
-      // Deselect all
-      setSelectedEmployees(new Set());
-      setAttendanceData({});
-    } else {
-      // Select all
-      const allIds = new Set(filteredStaff.map(emp => emp.id));
-      const allData = {};
-      filteredStaff.forEach(emp => {
-        allData[emp.id] = {
-          status: 'Present',
-          check_in_time: '',
-          check_out_time: '',
-          remarks: ''
-        };
-      });
-      setSelectedEmployees(allIds);
-      setAttendanceData(allData);
-    }
+  const nextMonth = () => {
+    setPage(1);
+    if (month === 12) {
+      setMonth(1);
+      setYear((y) => y + 1);
+    } else setMonth((m) => m + 1);
   };
 
-  const updateAttendanceData = (employeeId, field, value) => {
-    setAttendanceData(prev => ({
-      ...prev,
-      [employeeId]: {
-        ...prev[employeeId],
-        [field]: value
-      }
-    }));
+  const getBadge = (empId, day, isWeekend) => {
+    const raw = attendanceMap[empId]?.[day];
+    if (raw) {
+      const s = String(raw).toLowerCase();
+      if (s === "present" || s === "p") return { code: "P", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+      if (s === "absent" || s === "a") return { code: "A", cls: "bg-rose-50 text-rose-700 border-rose-200" };
+      if (s === "half day" || s === "half_day" || s === "leave" || s === "l")
+        return { code: "L", cls: "bg-amber-50 text-amber-700 border-amber-200" };
+    }
+    if (isWeekend) return { code: "H", cls: "bg-blue-50 text-blue-600 border-blue-200" };
+    return { code: "—", cls: "bg-slate-50 text-slate-300 border-slate-100" };
   };
 
-  const handleSubmitBulkAttendance = async () => {
-    if (selectedEmployees.size === 0) {
-      setError("Please select at least one staff member");
-      return;
-    }
+  const getSummary = (empId) => {
+    let p = 0, a = 0, l = 0, h = 0;
+    daysList.forEach(({ day, isWeekend }) => {
+      const { code } = getBadge(empId, day, isWeekend);
+      if (code === "P") p++;
+      else if (code === "A") a++;
+      else if (code === "L") l++;
+      else if (code === "H") h++;
+    });
+    const working = p + a + l;
+    const rate = working > 0 ? Math.round((p / working) * 100) : 0;
+    return { p, a, l, h, rate };
+  };
 
-    // Only require station selection for non-admin roles
-    if (availableStations.length > 0 && !selectedStation) {
-      setError("Please select a station");
-      return;
-    }
+  const filtered = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return employees.filter((e) => {
+      const matchSearch =
+        !q ||
+        String(e.name || "").toLowerCase().includes(q) ||
+        String(e.emp_code || "").toLowerCase().includes(q) ||
+        String(e.station_name || "").toLowerCase().includes(q);
+      if (!matchSearch) return false;
+      if (statusFilter === "all") return true;
+      const todayDay = now.getMonth() + 1 === month && now.getFullYear() === year ? now.getDate() : 1;
+      const todayStatus = String(attendanceMap[e.id]?.[todayDay] || "").toLowerCase();
+      return todayStatus === statusFilter;
+    });
+  }, [employees, searchTerm, statusFilter, attendanceMap, month, year]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+  const handleMarkAllPresentToday = async () => {
+    if (filtered.length === 0) return;
+    setMarkingAll(true);
     try {
-      setSubmitting(true);
-      setError("");
-      setSuccess("");
-
-      const attendanceArray = Array.from(selectedEmployees).map(employeeId => ({
-        employee_id: employeeId,
-        ...attendanceData[employeeId]
-      }));
-
-      const response = await fetch('/api/attendance/bulk-mark', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const todayStr = new Date().toISOString().split("T")[0];
+      const res = await fetch("/api/attendance/bulk-mark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          attendance_data: attendanceArray,
-          date: selectedDate,
-          station_id: selectedStation || null
+          attendance_data: filtered.map((e) => ({
+            employee_id: e.id,
+            status: "Present",
+            check_in_time: "",
+            check_out_time: "",
+            remarks: "Marked all present from Staff list",
+          })),
+          date: todayStr,
+          station_id: null,
         }),
       });
-
-      const data = await response.json();
-
+      const data = await res.json();
       if (data.success) {
-        setSuccess(`✅ ${data.message}`);
-        setSelectedEmployees(new Set());
-        setAttendanceData({});
-        fetchStaff(); // Refresh data
+        showToast("success", `Marked ${filtered.length} Staff present for today`);
+        fetchData();
       } else {
-        setError(data.error || "Failed to mark attendance");
+        showToast("error", data.error || "Failed to mark attendance");
       }
-    } catch (error) {
-      console.error('Error marking attendance:', error);
-      setError("Failed to mark attendance");
+    } catch {
+      showToast("error", "Error marking bulk attendance");
     } finally {
-      setSubmitting(false);
+      setMarkingAll(false);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex h-screen bg-gray-50">
-        <Sidebar />
-        <div className="flex-1 flex flex-col">
-          <Header />
-          <main className="flex-1 p-6 flex items-center justify-center">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Loading staff data...</p>
-            </div>
-          </main>
-          <Footer />
-        </div>
-      </div>
-    );
-  }
+  const handleExportCSV = () => {
+    const headers = ["Name", "Emp Code", "Station", "Present", "Absent", "Leave/Half", "Holiday", "Rate %"];
+    const rows = filtered.map((e) => {
+      const s = getSummary(e.id);
+      return [e.name, e.emp_code || "", e.station_name || "", s.p, s.a, s.l, s.h, `${s.rate}%`];
+    });
+    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `staff_attendance_${MONTHS[month - 1]}_${year}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const getInitials = (name = "") =>
+    name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "ST";
+
+  if (authLoading) return <LoadingFallback />;
+  if (!user) return null;
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar />
-      <div className="flex-1 flex flex-col">
-        <Header />
-        <main className="flex-1 p-6 overflow-auto">
-          {/* Page Header */}
-          <div className="mb-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900">👤 Staff Attendance</h1>
-                <p className="text-gray-600 mt-1">Mark attendance for all staff members at once</p>
-              </div>
-              <Link
-                href="/attendance"
-                className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors"
-              >
-                ← Back to Attendance
-              </Link>
-            </div>
-          </div>
+    <div className="flex h-screen bg-[#f4f6fb] font-sans">
+      <Sidebar activePage="Attendance" />
 
-          {/* Controls Section */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Date <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              {availableStations.length > 0 && (
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Station <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={selectedStation}
-                    onChange={(e) => setSelectedStation(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select Station</option>
-                    {availableStations.map((station) => (
-                      <option key={station.id} value={station.id}>
-                        {station.station_name || station.name || `Station ${station.id}`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Search Staff
-                </label>
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search by name or code..."
-                  className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            </div>
+      <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
+        <div className="flex-shrink-0">
+          <Header user={user} />
+        </div>
 
-            {/* Alert Messages */}
-            {error && (
-              <div className="mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                {error}
-              </div>
-            )}
-            {success && (
-              <div className="mt-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">
-                {success}
-              </div>
-            )}
-          </div>
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6 lg:px-7 pb-16 bg-[#f4f6fb]">
+          <div className="max-w-[1440px] mx-auto space-y-5">
 
-          {/* Staff List */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-            <div className="p-4 border-b border-gray-200 bg-gray-50">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    Staff Members ({filteredStaff.length})
-                  </h3>
-                  <div className="text-sm text-gray-600">
-                    {selectedEmployees.size} selected for attendance
-                  </div>
-                </div>
-                <button
-                  onClick={toggleAllStaff}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium"
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/attendance/dashboard"
+                  className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-slate-50 shadow-sm"
                 >
-                  {selectedEmployees.size === filteredStaff.length ? 'Deselect All' : 'Select All'}
+                  <BiArrowBack className="w-4 h-4" />
+                </Link>
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                    Attendance Management
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-500">
+                    Staff monthly attendance matrix
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={fetchData}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 shadow-sm cursor-pointer"
+                >
+                  <BiRefresh className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+                  Refresh
+                </button>
+                <button
+                  onClick={handleExportCSV}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 shadow-sm cursor-pointer"
+                >
+                  <BiDownload className="w-4 h-4" />
+                  Export CSV
                 </button>
               </div>
             </div>
-            
-            <div className="divide-y divide-gray-200 max-h-96 overflow-y-auto">
-              {filteredStaff.map((employee) => (
-                <div key={`${employee.id}-${employee.station_id}`} className="p-4 hover:bg-gray-50 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <input
-                      type="checkbox"
-                      checked={selectedEmployees.has(employee.id)}
-                      onChange={() => toggleEmployeeSelection(employee.id)}
-                      className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500"
-                    />
-                    
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3">
-                        <div>
-                          <div className="font-medium text-gray-900">{employee.name}</div>
-                          <div className="text-sm text-gray-500">
-                            {employee.emp_code} • {employee.station_name}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
 
-                    {selectedEmployees.has(employee.id) && (
-                      <div className="flex items-center gap-3">
-                        <select
-                          value={attendanceData[employee.id]?.status || 'Present'}
-                          onChange={(e) => updateAttendanceData(employee.id, 'status', e.target.value)}
-                          className="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        >
-                          <option value="Present">Present</option>
-                          <option value="Absent">Absent</option>
-                          <option value="Half Day">Half Day</option>
-                          <option value="Leave">Leave</option>
-                        </select>
-
-                        <input
-                          type="time"
-                          value={attendanceData[employee.id]?.check_in_time || ''}
-                          onChange={(e) => updateAttendanceData(employee.id, 'check_in_time', e.target.value)}
-                          placeholder="Check-in"
-                          className="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-32"
-                        />
-
-                        <input
-                          type="time"
-                          value={attendanceData[employee.id]?.check_out_time || ''}
-                          onChange={(e) => updateAttendanceData(employee.id, 'check_out_time', e.target.value)}
-                          placeholder="Check-out"
-                          className="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-32"
-                        />
-
-                        <input
-                          type="text"
-                          value={attendanceData[employee.id]?.remarks || ''}
-                          onChange={(e) => updateAttendanceData(employee.id, 'remarks', e.target.value)}
-                          placeholder="Remarks"
-                          className="px-3 py-1 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-32"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+            <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-2 overflow-x-auto">
+              <div className="flex items-center gap-1 min-w-max">
+                {ROLE_TABS.map((tab) => (
+                  <Link
+                    key={tab.href}
+                    href={tab.href}
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                      tab.active
+                        ? "bg-slate-100 text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${tab.dot}`} />
+                    {tab.label}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* Submit Button */}
-          {selectedEmployees.size > 0 && (
-            <div className="mt-6 flex justify-center">
-              <button
-                onClick={handleSubmitBulkAttendance}
-                disabled={submitting || (availableStations.length > 0 && !selectedStation)}
-                className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors font-medium text-lg"
+            {toast && (
+              <div
+                className={`px-4 py-3 rounded-xl text-xs sm:text-sm font-medium border ${
+                  toast.type === "success"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-rose-50 text-rose-700 border-rose-200"
+                }`}
               >
-                {submitting ? 'Processing...' : `👤 Mark Attendance for ${selectedEmployees.size} Staff`}
-              </button>
+                {toast.text}
+              </div>
+            )}
+
+            <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
+              <div className="p-4 border-b border-slate-100 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+                  <div className="relative flex-1 max-w-xs">
+                    <BiSearch className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      placeholder="Search Staff..."
+                      value={searchTerm}
+                      onChange={(e) => {
+                        setSearchTerm(e.target.value);
+                        setPage(1);
+                      }}
+                      className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-xs sm:text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => {
+                      setStatusFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none"
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="present">Present Today</option>
+                    <option value="absent">Absent Today</option>
+                    <option value="half day">Half Day / Leave</option>
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center border border-slate-200 rounded-lg bg-white">
+                    <button onClick={prevMonth} className="p-2 text-slate-600 hover:bg-slate-50 rounded-l-lg cursor-pointer">
+                      <BiChevronLeft className="w-4 h-4" />
+                    </button>
+                    <span className="px-3 text-xs sm:text-sm font-semibold text-slate-700 min-w-[130px] text-center">
+                      {MONTHS[month - 1]} {year}
+                    </span>
+                    <button onClick={nextMonth} className="p-2 text-slate-600 hover:bg-slate-50 rounded-r-lg cursor-pointer">
+                      <BiChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={handleMarkAllPresentToday}
+                    disabled={markingAll || filtered.length === 0}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
+                  >
+                    <BiCheckCircle className="w-4 h-4 text-emerald-600" />
+                    {markingAll ? "Marking..." : "Mark All Present (Today)"}
+                  </button>
+
+                  <Link
+                    href="/employees/add"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shadow-sm"
+                  >
+                    <BiPlus className="w-4 h-4" />
+                    Add Employee
+                  </Link>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                      <th className="py-3 px-4 min-w-[220px] sticky left-0 bg-slate-50 z-10 border-r border-slate-100">
+                        Employee details
+                      </th>
+                      {daysList.map((d) => (
+                        <th
+                          key={d.day}
+                          className={`py-2 px-1 text-center min-w-[32px] ${d.isWeekend ? "bg-blue-50/50 text-blue-600" : ""}`}
+                        >
+                          <div className="text-slate-700 font-bold">{d.day}</div>
+                          <div className="text-[10px] font-normal">{d.label}</div>
+                        </th>
+                      ))}
+                      <th className="py-2 px-3 text-center min-w-[140px] border-l border-slate-100">
+                        <div>Summary</div>
+                        <div className="text-[10px] font-normal tracking-wider">P / A / L / H &nbsp; Rate</div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={daysInMonth + 2} className="py-12 text-center text-slate-400">
+                          Loading Staff...
+                        </td>
+                      </tr>
+                    ) : paginated.length === 0 ? (
+                      <tr>
+                        <td colSpan={daysInMonth + 2} className="py-12 text-center text-slate-400">
+                          No Staff found.
+                        </td>
+                      </tr>
+                    ) : (
+                      paginated.map((emp) => {
+                        const sum = getSummary(emp.id);
+                        return (
+                          <tr key={emp.id} className="hover:bg-slate-50/60 transition-colors">
+                            <td className="py-2.5 px-4 sticky left-0 bg-white z-10 border-r border-slate-100">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">
+                                  {getInitials(emp.name)}
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-slate-800 truncate">{emp.name}</div>
+                                  <div className="text-[11px] text-slate-400 truncate">
+                                    #{emp.emp_code || `STF-${emp.id}`}
+                                    {emp.station_name ? ` • ${emp.station_name}` : ""}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+
+                            {daysList.map((d) => {
+                              const b = getBadge(emp.id, d.day, d.isWeekend);
+                              return (
+                                <td key={d.day} className={`py-2 px-1 text-center ${d.isWeekend ? "bg-blue-50/30" : ""}`}>
+                                  <span className={`inline-flex items-center justify-center w-6 h-6 rounded-md border text-[11px] font-bold ${b.cls}`}>
+                                    {b.code}
+                                  </span>
+                                </td>
+                              );
+                            })}
+
+                            <td className="py-2.5 px-3 text-center border-l border-slate-100 whitespace-nowrap font-semibold">
+                              <span className="text-emerald-600">{sum.p}</span>
+                              <span className="text-slate-300 mx-1">/</span>
+                              <span className="text-rose-500">{sum.a}</span>
+                              <span className="text-slate-300 mx-1">/</span>
+                              <span className="text-amber-500">{sum.l}</span>
+                              <span className="text-slate-300 mx-1">/</span>
+                              <span className="text-blue-500">{sum.h}</span>
+                              <span className="ml-2.5 text-slate-800 font-bold">{sum.rate}%</span>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+                <div>
+                  Showing {filtered.length === 0 ? 0 : (page - 1) * pageSize + 1}-
+                  {Math.min(page * pageSize, filtered.length)} of {filtered.length} Staff
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <span className="px-3 py-1 font-semibold text-slate-700">
+                    {page} / {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={page === totalPages}
+                    className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
             </div>
-          )}
+
+          </div>
         </main>
 
         <div className="flex-shrink-0">
@@ -456,7 +532,6 @@ function StaffAttendanceContent() {
   );
 }
 
-// Main export with Suspense
 export default function StaffAttendancePage() {
   return (
     <Suspense fallback={<LoadingFallback />}>

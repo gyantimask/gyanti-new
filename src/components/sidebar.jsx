@@ -43,7 +43,7 @@ const MENU_ITEMS = [
   { name: "Schedule Prices", icon: FaMoneyBill, module: "schedule_price", path: "/schedule-price" },
   { name: "Products", icon: FaBox, module: "products", path: "/products" },
   { name: "Employees", icon: FaUserTie, module: "employees", path: "/employees" },
-  { name: "Attendance", icon: FaClock, module: "attendance", path: "/attendance" },
+  { name: "Attendance", icon: FaClock, module: "attendance", path: "/attendance/dashboard" },
   { name: "HR Dashboard", icon: FaUsers, module: "hr_dashboard", path: "/hr-dashboard" },
   { name: "Suppliers", icon: FaBuilding, module: "suppliers", path: "/suppliers" },
   { name: "Parking", icon: FaBuilding, module: "vendors", path: "/packing" },

@@ -23,12 +23,15 @@ import {
 
 const ROLE_TABS = [
   { label: "Dashboard", href: "/attendance/dashboard", dot: "bg-blue-600" },
+  { label: "Daily Attendance", href: "/attendance", dot: "bg-teal-600" },
+  { label: "All Employees", href: "/attendance/all", dot: "bg-slate-800" },
   { label: "Drivers", href: "/attendance/drivers", dot: "bg-sky-500" },
   { label: "Team Leaders", href: "/attendance/team-leaders", dot: "bg-emerald-500" },
   { label: "Accountants", href: "/attendance/accountants", dot: "bg-amber-500" },
   { label: "Staff", href: "/attendance/staff", dot: "bg-slate-500" },
   { label: "Incharge", href: "/attendance/incharge", dot: "bg-purple-500" },
   { label: "Admin", href: "/attendance/admin", dot: "bg-rose-500" },
+  { label: "Payroll & Payslips", href: "/payroll", dot: "bg-indigo-600" },
   { label: "Activity Logs", href: "/attendance/activity-logs", dot: "bg-indigo-500" },
 ];
 
@@ -46,6 +49,8 @@ export default function AttendancePage() {
   const [salaryLoading, setSalaryLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [recordsPage, setRecordsPage] = useState(1);
+  const recordsPageSize = 10;
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
   const [selectedStation, setSelectedStation] = useState("");
   const [showMarkModal, setShowMarkModal] = useState(false);
@@ -496,11 +501,11 @@ export default function AttendancePage() {
                   Refresh
                 </button>
                 <Link
-                  href="/attendance/history"
+                  href="/attendance/activity-logs"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 transition-colors shadow-sm"
                 >
                   <BiHistory className="w-4 h-4" />
-                  View History
+                  Activity Logs
                 </Link>
               </div>
             </div>
@@ -733,7 +738,9 @@ export default function AttendancePage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
-                        {attendanceRecords.map((record, idx) => (
+                        {attendanceRecords
+                          .slice((recordsPage - 1) * recordsPageSize, recordsPage * recordsPageSize)
+                          .map((record, idx) => (
                           <tr
                             key={`${record.id}-${idx}`}
                             className="hover:bg-slate-50/70 transition-colors"
@@ -830,7 +837,9 @@ export default function AttendancePage() {
 
                   {/* Mobile Cards */}
                   <div className="lg:hidden space-y-3 p-4">
-                    {attendanceRecords.map((record, idx) => (
+                    {attendanceRecords
+                      .slice((recordsPage - 1) * recordsPageSize, recordsPage * recordsPageSize)
+                      .map((record, idx) => (
                       <div
                         key={`${record.id}-${idx}`}
                         className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"
@@ -928,6 +937,38 @@ export default function AttendancePage() {
                       </div>
                     ))}
                   </div>
+                  {attendanceRecords.length > 0 && (
+                    <div className="px-4 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+                      <div>
+                        Showing {(recordsPage - 1) * recordsPageSize + 1}-
+                        {Math.min(recordsPage * recordsPageSize, attendanceRecords.length)} of{" "}
+                        {attendanceRecords.length} records
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setRecordsPage((p) => Math.max(1, p - 1))}
+                          disabled={recordsPage === 1}
+                          className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                        >
+                          Previous
+                        </button>
+                        <span className="px-3 py-1 font-semibold text-slate-700">
+                          {recordsPage} / {Math.max(1, Math.ceil(attendanceRecords.length / recordsPageSize))}
+                        </span>
+                        <button
+                          onClick={() =>
+                            setRecordsPage((p) =>
+                              Math.min(Math.max(1, Math.ceil(attendanceRecords.length / recordsPageSize)), p + 1)
+                            )
+                          }
+                          disabled={recordsPage >= Math.ceil(attendanceRecords.length / recordsPageSize)}
+                          className="px-2.5 py-1 rounded-md border border-slate-200 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
             </div>

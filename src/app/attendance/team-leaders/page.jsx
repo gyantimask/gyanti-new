@@ -20,7 +20,7 @@ function LoadingFallback() {
         <div className="flex-shrink-0">
           <Header />
         </div>
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden pb-16 bg-[#f4f6fb]">
           <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 lg:px-8 max-w-7xl">
             <div className="flex items-center justify-center min-h-[400px]">
               <div className="text-center">
@@ -37,6 +37,7 @@ function LoadingFallback() {
     </div>
   );
 }
+
 
 // Main component content
 function TeamLeaderAttendanceContent() {
@@ -75,7 +76,7 @@ function TeamLeaderAttendanceContent() {
       const url = user ? `/api/stations?user_id=${user.id}&role=${user.role}` : '/api/stations';
       const response = await fetch(url);
       const data = await response.json();
-      
+
       if (data.success && data.stations) {
         setStations(data.stations);
       } else if (Array.isArray(data)) {
@@ -93,14 +94,14 @@ function TeamLeaderAttendanceContent() {
     try {
       setLoading(true);
       setError("");
-      
+
       let url = '/api/attendance/employees';
       const params = new URLSearchParams();
       if (selectedStation) params.append('station_id', selectedStation);
-      
+
       const response = await fetch(`${url}?${params.toString()}`);
       const data = await response.json();
-      
+
       if (data.success) {
         // Filter for team leader role (role = 3)
         const allTeamLeaders = data.employees ? data.employees.filter(emp => emp.role === 3) : [];
@@ -147,9 +148,9 @@ function TeamLeaderAttendanceContent() {
 
   const availableStations = getAvailableStations();
 
-  const filteredTeamLeaders = teamLeaders.filter((tl, index, self) => 
+  const filteredTeamLeaders = teamLeaders.filter((tl, index, self) =>
     (tl.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    tl.emp_code.toLowerCase().includes(searchTerm.toLowerCase())) &&
+      tl.emp_code.toLowerCase().includes(searchTerm.toLowerCase())) &&
     // Remove duplicates based on employee ID
     self.findIndex(t => t.id === tl.id) === index
   );
@@ -178,14 +179,14 @@ function TeamLeaderAttendanceContent() {
 
   const toggleAllEmployees = () => {
     const availableEmployees = filteredTeamLeaders.filter(emp => !selectedEmployees.has(emp.id));
-    
+
     if (availableEmployees.length === 0) {
       setSelectedEmployees(new Set());
       setAttendanceData({});
     } else {
       const newSelected = new Set(selectedEmployees);
       const newAttendanceData = { ...attendanceData };
-      
+
       availableEmployees.forEach(emp => {
         newSelected.add(emp.id);
         if (!newAttendanceData[emp.id]) {
@@ -197,7 +198,7 @@ function TeamLeaderAttendanceContent() {
           };
         }
       });
-      
+
       setSelectedEmployees(newSelected);
       setAttendanceData(newAttendanceData);
     }
@@ -248,7 +249,7 @@ function TeamLeaderAttendanceContent() {
       });
 
       const data = await response.json();
-      
+
       if (data.success) {
         setSuccess(`Attendance processed successfully! ${data.summary.successful} team leaders marked, ${data.summary.failed} failed.`);
         setSelectedEmployees(new Set());
@@ -289,7 +290,7 @@ function TeamLeaderAttendanceContent() {
           <Header />
         </div>
 
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden pb-16 bg-[#f4f6fb]">
           <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-6 lg:px-8 max-w-7xl">
             <div className="flex items-center gap-3 mb-4">
               <button
@@ -300,7 +301,7 @@ function TeamLeaderAttendanceContent() {
                 ←
               </button>
             </div>
-            
+
             <div className="mb-4 sm:mb-6 flex justify-between items-center">
               <div>
                 <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">
@@ -380,7 +381,7 @@ function TeamLeaderAttendanceContent() {
                   </div>
                 </div>
               </div>
-              
+
               <div className="flex flex-wrap gap-3 mt-4">
                 <button
                   onClick={toggleAllEmployees}
@@ -438,7 +439,7 @@ function TeamLeaderAttendanceContent() {
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="divide-y divide-gray-200 max-h-96 overflow-y-auto">
                   {filteredTeamLeaders.map((teamLeader) => (
                     <div key={`${teamLeader.id}-${teamLeader.station_id}`} className="p-4 hover:bg-green-50 transition-colors">
@@ -449,7 +450,7 @@ function TeamLeaderAttendanceContent() {
                           onChange={() => toggleEmployeeSelection(teamLeader.id)}
                           className="w-5 h-5 text-green-600 rounded focus:ring-green-500"
                         />
-                        
+
                         <div className="flex-1">
                           <div className="flex items-center gap-3">
                             <span className="text-2xl">👥</span>

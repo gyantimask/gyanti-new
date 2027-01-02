@@ -9,6 +9,7 @@ export async function GET(request) {
     const month = searchParams.get('month');
     const year = searchParams.get('year');
     const download = searchParams.get('download');
+    const daily = searchParams.get('daily');
 
     if (!month || !year) {
       return NextResponse.json(
@@ -59,6 +60,16 @@ export async function GET(request) {
         { success: false, error: 'Insufficient permissions' },
         { status: 403 }
       );
+    }
+
+    if (daily === 'true') {
+      const records = await executeQuery(
+        `SELECT employee_id, DATE_FORMAT(attendance_date, '%Y-%m-%d') as attendance_date, status, check_in_time, check_out_time, remarks
+         FROM attendance
+         WHERE MONTH(attendance_date) = ? AND YEAR(attendance_date) = ?`,
+        [parseInt(month), parseInt(year)]
+      );
+      return NextResponse.json({ success: true, records });
     }
 
     // Calculate attendance summary

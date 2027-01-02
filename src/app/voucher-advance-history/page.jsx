@@ -437,14 +437,7 @@ function AdvanceHistoryContent() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => handlePageChange(1)}
-                      disabled={!pagination.has_prev}
-                      className="px-3 py-1 text-sm border rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                    >
-                      First
-                    </button>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
                     <button
                       onClick={() => handlePageChange(pagination.current_page - 1)}
                       disabled={!pagination.has_prev}
@@ -453,7 +446,7 @@ function AdvanceHistoryContent() {
                       Previous
                     </button>
                     
-                    <div className="flex items-center gap-1">
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
                       {Array.from({ length: Math.min(5, pagination.total_pages) }, (_, i) => {
                         let pageNum;
                         if (pagination.total_pages <= 5) {
@@ -488,13 +481,6 @@ function AdvanceHistoryContent() {
                       className="px-3 py-1 text-sm border rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
                     >
                       Next
-                    </button>
-                    <button
-                      onClick={() => handlePageChange(pagination.total_pages)}
-                      disabled={!pagination.has_next}
-                      className="px-3 py-1 text-sm border rounded disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                    >
-                      Last
                     </button>
                   </div>
                 </div>

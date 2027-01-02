@@ -82,7 +82,7 @@ function PdfLoadingUnloadingContent() {
       // Pre-load COMPULSORY stamp image
       let stampBase64 = null;
       try {
-        const resp = await fetch('/mpcl_stamp.jpg');
+        const resp = await fetch('/lr_stamp_sign.png');
         const blob = await resp.blob();
         stampBase64 = await new Promise((resolve) => {
           const reader = new FileReader();
@@ -111,7 +111,7 @@ function PdfLoadingUnloadingContent() {
       // Clean buttons/iframes/attachments
       const buttons = clone.querySelector('.print\\:hidden');
       if (buttons) buttons.remove();
-      
+
       const pdAtt = clone.querySelector('.pdf-attachment-container');
       if (pdAtt) {
         pdAtt.style.display = 'none'; // Hide all attachments from canvas
@@ -220,13 +220,6 @@ function PdfLoadingUnloadingContent() {
         // Use JPEG with 0.75 quality for significant size reduction
         reportPdf.addImage(canvas.toDataURL('image/jpeg', 0.75), 'JPEG', xPos, 0, finalPdfWidth, finalPdfHeight, undefined, 'FAST');
 
-        if (stampBase64) {
-          const stampSize = 25;
-          const stampX = xPos + finalPdfWidth - stampSize - 10;
-          const stampY = finalPdfHeight - stampSize - 5;
-          reportPdf.addImage(stampBase64, 'JPEG', stampX, stampY, stampSize, stampSize, undefined, 'FAST');
-        }
-
       } catch (e) {
         console.error('AddImage failed', e);
         throw new Error('Image security policy blocked PDF generation. Please contact support.');
@@ -235,7 +228,7 @@ function PdfLoadingUnloadingContent() {
       // 5. Add Attachment
       if (shipment.pdf_path) {
         const ext = getFileExtension(shipment.pdf_path);
-        
+
         if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) {
           // Add image attachment as new compressed page
           try {
@@ -246,7 +239,7 @@ function PdfLoadingUnloadingContent() {
               reader.onloadend = () => resolve(reader.result);
               reader.readAsDataURL(imgBlob);
             });
-            
+
             reportPdf.addPage();
             reportPdf.addImage(imgData, ext.toUpperCase() === 'PNG' ? 'PNG' : 'JPEG', 10, 10, 190, 0, undefined, 'FAST');
             reportPdf.save(`shipment-${shipmentId}.pdf`);
@@ -259,7 +252,7 @@ function PdfLoadingUnloadingContent() {
           try {
             const reportBytes = reportPdf.output('arraybuffer');
             const finalDoc = await PDFDocument.load(reportBytes);
-  
+
             const attResp = await fetch(shipment.pdf_path);
             if (attResp.ok) {
               const attBytes = await attResp.arrayBuffer();
@@ -267,7 +260,7 @@ function PdfLoadingUnloadingContent() {
               const copied = await finalDoc.copyPages(attDoc, attDoc.getPageIndices());
               copied.forEach(p => finalDoc.addPage(p));
             }
-  
+
             const finalBytes = await finalDoc.save();
             triggerDownload(finalBytes, `shipment-${shipmentId}.pdf`);
           } catch (mergeErr) {

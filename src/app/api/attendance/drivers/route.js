@@ -53,6 +53,7 @@ export async function GET(request) {
         e.name,
         e.emp_code,
         e.role,
+        e.salary,
         e.fs_id,
         fs.id as station_id,
         fs.station_name

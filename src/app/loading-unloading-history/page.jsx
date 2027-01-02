@@ -276,8 +276,8 @@ function LoadingUnloadingContent() {
         </div>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto min-h-0 p-4 md:p-6 pb-20">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 p-4 md:p-6 pb-20 bg-[#f4f6fb]">
+          <div className="max-w-[1440px] mx-auto space-y-5">
             {/* Page Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
               <div>
@@ -320,7 +320,62 @@ function LoadingUnloadingContent() {
               </div>
             </div>
 
-            
+
+            {/* 4 KPI Summary Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+              <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 font-bold text-lg">
+                  🚚
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-slate-500">Total Shipments</div>
+                  <div className="text-2xl font-extrabold text-slate-900">{shipments.length}</div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 font-bold text-lg">
+                  📦
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-slate-500">Loaded Today</div>
+                  <div className="text-2xl font-extrabold text-slate-900">
+                    {shipments.filter((s) => {
+                      const d = s.loading_date || s.created_at;
+                      return d && new Date(d).toISOString().split("T")[0] === new Date().toISOString().split("T")[0];
+                    }).length}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 font-bold text-lg">
+                  ⏳
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-slate-500">Pending Unload</div>
+                  <div className="text-2xl font-extrabold text-slate-900">
+                    {shipments.filter((s) => !s.unloading_date && !s.unloaded_by).length}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0 font-bold text-lg">
+                  ⚖️
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-slate-500">Total Net Wt</div>
+                  <div className="text-2xl font-extrabold text-slate-900">
+                    {shipments
+                      .reduce((sum, s) => sum + (parseFloat(s.net_wt || s.net_weight || 0) || 0), 0)
+                      .toLocaleString("en-IN")}{" "}
+                    <span className="text-xs font-semibold text-slate-500">KG</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Shipments Table */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-200">
@@ -524,11 +579,10 @@ function LoadingUnloadingContent() {
                             <button
                               key={pageNum}
                               onClick={() => handlePageChange(pageNum)}
-                              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                                pageNum === pagination.currentPage
-                                  ? 'bg-blue-600 text-white'
-                                  : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
-                              }`}
+                              className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${pageNum === pagination.currentPage
+                                ? 'bg-blue-600 text-white'
+                                : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
+                                }`}
                             >
                               {pageNum}
                             </button>
